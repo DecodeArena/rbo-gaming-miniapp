@@ -253,6 +253,71 @@ button {
     0 0 12px rgba(0, 145, 255, 0.4),
     0 0 25px rgba(0, 145, 255, 0.2);
 }
+/* RBO GAMING — Purple & midnight boot screen */
+#boot {position: relative;
+  background: linear-gradient(
+    135deg,
+    #080f25,
+    #1a103b,
+    #101d42,
+    #210d38
+  );
+  background-size: 300% 300%;
+  animation: bootBackground 8s ease infinite;
+  isolation: isolate;
+  overflow: hidden;
+}
+
+#boot h1 {
+  animation: logoPulse 2.8s ease-in-out infinite;
+  text-shadow:
+    0 0 10px rgba(125, 80, 255, 0.55),
+    0 0 28px rgba(50, 110, 255, 0.3);
+}
+
+#boot::before {
+  content: "";
+  position: absolute;
+  width: 280px;
+  height: 280px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle,
+    rgba(115, 55, 255, 0.25),
+    rgba(35, 70, 180, 0.08),
+    transparent 70%
+  );
+  filter: blur(25px);
+  animation: bootLight 6s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+
+@keyframes bootBackground {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+@keyframes logoPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.045);
+    opacity: 1;
+  }
+}
+
+@keyframes bootLight {
+  from {
+    transform: translate(-70px, -40px);
+  }
+  to {
+    transform: translate(70px, 40px);
+  }
+  }
+  
 </style>
 </head>
 
