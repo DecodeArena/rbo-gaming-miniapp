@@ -68,20 +68,30 @@ button {
   display: block;
 }
 
-.header {
-  padding: 24px 18px;
+
+/* RBO GAMING COMBINED HEADER */
+.rbo-lobby-header {
+  position: relative;
+  width: 100%;
+  padding: 18px 18px 12px;
+  box-sizing: border-box;
+  overflow: hidden;
+  background:
+    linear-gradient(rgba(15, 8, 35, 0.28), rgba(15, 8, 35, 0.45)),
+    url("rbo-header.png") center top / 100% auto no-repeat,
+    linear-gradient(135deg, #170b35, #35105f, #100b28);
+  border-bottom: 1px solid rgba(255, 209, 102, 0.35);
+  box-shadow: 0 5px 22px rgba(0, 0, 0, 0.35);
+}
+
+.rbo-top-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  border-bottom: 1px solid var(--border);
+  min-height: 65px;
 }
 
-.logo {
-  display: flex;
-  align-items: center;
-}
-
-.logo img {
+.rbo-logo img {
   width: 125px;
   height: 65px;
   object-fit: contain;
@@ -90,13 +100,75 @@ button {
     drop-shadow(0 0 9px rgba(255, 209, 102, 0.2));
 }
 
-.coins {
-  background: var(--surface);
-  border: 1px solid var(--border);
+.rbo-coins {
+  background: rgba(20, 12, 45, 0.85);
+  border: 1px solid #ffd166;
   padding: 9px 13px;
   border-radius: 20px;
+  color: #fff;
   font-size: 13px;
 }
+
+.rbo-ranking {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  margin: 12px 0;
+  padding: 9px 13px;
+  border: 1px solid rgba(255, 209, 102, 0.55);
+  border-radius: 12px;
+  background: rgba(20, 12, 45, 0.78);
+  color: #fff;
+}
+
+.rbo-ranking strong,
+.rbo-ranking small {
+  display: block;
+}
+
+.rbo-ranking strong {
+  color: #ffd166;
+  font-size: 11px;
+}
+
+.rbo-ranking small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+
+.rbo-lobby-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin: 12px 0;
+  color: #ffd166;
+  text-shadow: 0 0 12px rgba(255, 209, 102, 0.4);
+}
+
+.rbo-lobby-title h2 {
+  margin: 0;
+  font-size: 21px;
+  letter-spacing: 1px;
+}
+
+.rbo-banner {
+  width: 100%;
+  margin-top: 12px;
+  border: 1px solid rgba(255, 209, 102, 0.65);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 0 14px rgba(155, 85, 255, 0.35);
+}
+
+.rbo-banner img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
 
 .content {
   max-width: 850px;
@@ -350,54 +422,6 @@ button {
   to {
     transform: translate(70px, 40px);
   }
-  }
-  
-/* RBO COMPACT BANNER */
-.banner-section {
-  position: relative;
-  width: 100%;
-  height: 120px;
-  margin-bottom: 18px;
-  padding: 2px;
-  border-radius: 12px;
-  overflow: hidden;
-  background: linear-gradient(
-    120deg,
-    #9b55ff,
-    #ffd166,
-    #9b55ff,
-    #ffd166
-  );
-  background-size: 300% 300%;
-  animation: bannerGlow 4s linear infinite;
-  box-shadow:
-    0 0 8px rgba(155, 85, 255, 0.7),
-    0 0 14px rgba(255, 209, 102, 0.4);
-}
-
-.banner-link {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.banner-link img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  border-radius: 12px;
-}
-@keyframes bannerGlow {
-  0% {
-    background-position: 0% 50%;
-  }
-  50% {
-    background-position: 100% 50%;
-  }
-  100% {
-    background-position: 0% 50%;
-  }
 }
 </style>
 </head>
@@ -416,23 +440,36 @@ button {
 <!-- APPLICATION -->
 <div class="app" id="app">
 
-<header class="header">
-  <div class="logo">
-    <img src="rbo-logo.png" alt="RBO GAMING Logo">
-  </div>
-  <div class="coins">🪙 0 Coins</div>
-</header>
 
+<!-- RBO GAMING COMBINED HEADER -->
+<div class="rbo-lobby-header">
+
+  <div class="rbo-top-row">
+    <div class="rbo-coins">🪙 0 Coins</div>
+  </div>
+
+  <div class="rbo-ranking">
+    <span>🏆</span>
+    <div>
+      <strong>WEEKLY RANKING</strong>
+      <small>Your position this week: <b>#--</b></small>
+    </div>
+  </div>
+
+  <div class="rbo-lobby-title">
+    <span>🏆</span>
+    <h2>1v1 GAME LOBBY</h2>
+  </div>
+
+  <div class="rbo-banner">
+    <img src="rbo-banner-1.png" alt="RBO GAMING Banner">
+  </div>
+
+
+</div>
 <main class="content">
 
-<!-- LOBBY -->
 <section class="page active" id="lobby">
-  <!-- RBO BANNER -->
-<div class="banner-section">
-  <a href="#" class="banner-link">
-    <img src="rbo-banner-1.png" alt="RBO GAMING Banner">
-  </a>
-</div>
 
   <h3 class="section-title">1v1 Games</h3>
 
