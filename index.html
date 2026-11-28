@@ -69,11 +69,12 @@ button {
 }
 
 
+
 /* RBO GAMING COMBINED HEADER */
 .rbo-lobby-header {
   position: relative;
   width: 100%;
-  padding: 18px 18px 12px;
+  padding: 10px 12px 10px;
   box-sizing: border-box;
   overflow: hidden;
   background:
@@ -86,38 +87,29 @@ button {
 
 .rbo-top-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  min-height: 65px;
-}
-
-.rbo-logo img {
-  width: 125px;
-  height: 65px;
-  object-fit: contain;
-  filter:
-    drop-shadow(0 0 5px rgba(155, 85, 255, 0.5))
-    drop-shadow(0 0 9px rgba(255, 209, 102, 0.2));
+  justify-content: flex-end;
+  align-items: flex-start;
+  min-height: 0;
 }
 
 .rbo-coins {
   background: rgba(20, 12, 45, 0.85);
   border: 1px solid #ffd166;
-  padding: 9px 13px;
-  border-radius: 20px;
+  padding: 5px 9px;
+  border-radius: 16px;
   color: #fff;
-  font-size: 13px;
+  font-size: 11px;
 }
 
 .rbo-ranking {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   width: fit-content;
-  margin: 12px 0;
-  padding: 9px 13px;
+  margin: 6px 0 4px;
+  padding: 5px 8px;
   border: 1px solid rgba(255, 209, 102, 0.55);
-  border-radius: 12px;
+  border-radius: 9px;
   background: rgba(20, 12, 45, 0.78);
   color: #fff;
 }
@@ -129,33 +121,39 @@ button {
 
 .rbo-ranking strong {
   color: #ffd166;
-  font-size: 11px;
+  font-size: 10px;
 }
 
 .rbo-ranking small {
-  margin-top: 3px;
-  font-size: 12px;
+  margin-top: 2px;
+  font-size: 10px;
 }
 
 .rbo-lobby-title {
+  position: absolute;
+  right: 12px;
+  bottom: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  margin: 12px 0;
+  gap: 6px;
+  margin: 0;
   color: #ffd166;
   text-shadow: 0 0 12px rgba(255, 209, 102, 0.4);
+  z-index: 2;
 }
 
 .rbo-lobby-title h2 {
   margin: 0;
-  font-size: 21px;
-  letter-spacing: 1px;
+  font-size: 16px;
+  letter-spacing: 0.5px;
 }
 
 .rbo-banner {
+  position: relative;
+  z-index: 3;
   width: 100%;
-  margin-top: 12px;
+  margin-top: 6px;
   border: 1px solid rgba(255, 209, 102, 0.65);
   border-radius: 12px;
   overflow: hidden;
@@ -168,6 +166,7 @@ button {
   height: auto;
   object-fit: contain;
 }
+
 
 
 .content {
@@ -441,6 +440,7 @@ button {
 <div class="app" id="app">
 
 
+
 <!-- RBO GAMING COMBINED HEADER -->
 <div class="rbo-lobby-header">
 
@@ -464,7 +464,6 @@ button {
   <div class="rbo-banner">
     <img src="rbo-banner-1.png" alt="RBO GAMING Banner">
   </div>
-
 
 </div>
 <main class="content">
