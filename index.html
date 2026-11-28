@@ -206,6 +206,53 @@ button {
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+/* RBO GAMING — Dark neon theme */
+:root {
+  --bg: #081321;
+  --surface: #101f33;
+  --surface2: #142943;
+}
+
+/* Animated neon border for every game card */
+@property --neon-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+
+.game {
+  position: relative;
+  isolation: isolate;
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(#101f33, #101f33) padding-box,
+    conic-gradient(
+      from var(--neon-angle),
+      #07182b,
+      #087bff,
+      #19caff,
+      #795bff,
+      #07182b
+    ) border-box;
+  animation: neonOrbit 5s linear infinite;
+  box-shadow:
+    0 0 8px rgba(0, 130, 255, 0.18),
+    0 0 18px rgba(0, 130, 255, 0.08);
+}
+
+@keyframes neonOrbit {
+  to {
+    --neon-angle: 360deg;
+  }
+}
+
+/* Gentle hover enhancement */
+.game:hover {
+  box-shadow:
+    0 0 12px rgba(0, 145, 255, 0.4),
+    0 0 25px rgba(0, 145, 255, 0.2);
+}
 </style>
 </head>
 
