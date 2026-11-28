@@ -77,9 +77,17 @@ button {
 }
 
 .logo {
-  font-weight: 800;
-  letter-spacing: 2px;
-  font-size: 19px;
+  display: flex;
+  align-items: center;
+}
+
+.logo img {
+  width: 125px;
+  height: 65px;
+  object-fit: contain;
+  filter:
+    drop-shadow(0 0 5px rgba(155, 85, 255, 0.5))
+    drop-shadow(0 0 9px rgba(255, 209, 102, 0.2));
 }
 
 .coins {
@@ -336,7 +344,9 @@ button {
 <div class="app" id="app">
 
 <header class="header">
-  <div class="logo">RBO GAMING</div>
+  <div class="logo">
+    <img src="rbo-logo.png" alt="RBO GAMING Logo">
+  </div>
   <div class="coins">🪙 0 Coins</div>
 </header>
 
@@ -344,10 +354,23 @@ button {
 
 <!-- LOBBY -->
 <section class="page active" id="lobby">
-  <div class="welcome">
-    <h2>Welcome to RBO</h2>
-    <p>Choose a game and challenge another player.</p>
+  <!-- RBO BANNER CAROUSEL -->
+<div class="banner-section">
+  <div class="banner-carousel" id="bannerCarousel">
+    <div class="banner-track" id="bannerTrack">
+
+      <a class="banner-slide" href="#" id="bannerLink">
+        <img
+          src="rbo-banner-1.png"
+          alt="RBO GAMING Promotional Banner"
+        >
+      </a>
+
+    </div>
   </div>
+
+  <div class="banner-dots" id="bannerDots"></div>
+</div>
 
   <h3 class="section-title">1v1 Games</h3>
 
