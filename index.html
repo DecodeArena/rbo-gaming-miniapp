@@ -177,7 +177,11 @@ button {
   margin-top: 5px;
   overflow: hidden;
   line-height: 0;
-  box-shadow: 0 0 22px rgba(155, 85, 255, 0.22);
+  animation: bannerGlow 3s ease-in-out infinite;
+  box-shadow:
+    0 0 12px rgba(145, 65, 255, 0.35),
+    0 0 25px rgba(0, 160, 255, 0.20),
+    inset 0 0 20px rgba(145, 65, 255, 0.25);
 }
 
 /* Soft moving light over banner */
@@ -243,13 +247,14 @@ body {
 
 @keyframes bannerPulse {
   0%, 100% {
-    filter: brightness(0.96);
+    filter: brightness(0.90) saturate(1.05)
+            drop-shadow(0 0 8px rgba(140, 65, 255, 0.35));
   }
   50% {
-    filter: brightness(1.06);
+    filter: brightness(1.18) saturate(1.3)
+            drop-shadow(0 0 22px rgba(150, 75, 255, 0.85));
   }
 }
-
 @keyframes dashboardAmbient {
   0%, 100% { background-position: 0% 0%; }
   50% { background-position: 100% 100%; }
@@ -265,7 +270,21 @@ body {
                 0 0 22px rgba(0, 130, 255, 0.12);
   }
 }
+@keyframes bannerGlow {
+  0%, 100% {
+    box-shadow:
+      0 0 8px rgba(145, 65, 255, 0.25),
+      0 0 16px rgba(0, 160, 255, 0.12),
+      inset 0 0 18px rgba(145, 65, 255, 0.20);
+  }
 
+  50% {
+    box-shadow:
+      0 0 22px rgba(170, 80, 255, 0.85),
+      0 0 45px rgba(0, 160, 255, 0.45),
+      inset 0 0 30px rgba(170, 80, 255, 0.40);
+  }
+}
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .rbo-lobby-header::before,
