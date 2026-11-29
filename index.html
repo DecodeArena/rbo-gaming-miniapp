@@ -75,24 +75,40 @@ button {
 .rbo-lobby-header {
   position: relative;
   width: 100%;
-  padding: 10px 12px 8px;
-  box-sizing: border-box;
+  padding: 8px 0 0;
   overflow: hidden;
   background:
-    linear-gradient(rgba(15, 8, 35, 0.28), rgba(15, 8, 35, 0.45)),
+    linear-gradient(rgba(15, 8, 35, 0.20), rgba(15, 8, 35, 0.35)),
     url("rbo-header.png") center top / 100% auto no-repeat,
     linear-gradient(135deg, #170b35, #35105f, #100b28);
-  border-bottom: 1px solid rgba(255, 209, 102, 0.35);
-  box-shadow: 0 5px 22px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 0 25px rgba(125, 65, 255, 0.12);
+}
+
+/* Ambient moving light behind header */
+.rbo-lobby-header::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    120deg,
+    transparent 20%,
+    rgba(150, 100, 255, 0.10) 50%,
+    transparent 80%
+  );
+  background-size: 200% 200%;
+  animation: headerAmbient 10s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .rbo-top-row {
+  position: relative;
+  z-index: 1;
   display: flex;
   justify-content: flex-end;
   align-items: flex-start;
   gap: 6px;
-  min-height: 0;
   width: 100%;
+  padding: 0 12px;
 }
 
 .rbo-coins {
@@ -137,11 +153,14 @@ button {
 }
 
 .rbo-lobby-title {
+  position: relative;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: flex-end;
   gap: 5px;
   margin: 7px 0 0;
+  padding: 0 12px;
   color: #ffd166;
   text-shadow: 0 0 12px rgba(255, 209, 102, 0.4);
 }
@@ -155,11 +174,26 @@ button {
 .rbo-banner {
   position: relative;
   width: 100%;
-  margin-top: 7px;
-  border: 1px solid rgba(255, 209, 102, 0.65);
-  border-radius: 12px;
+  margin-top: 5px;
   overflow: hidden;
-  box-shadow: 0 0 14px rgba(155, 85, 255, 0.35);
+  line-height: 0;
+  box-shadow: 0 0 22px rgba(155, 85, 255, 0.22);
+}
+
+/* Soft moving light over banner */
+.rbo-banner::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    110deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.10) 50%,
+    transparent 70%
+  );
+  background-size: 200% 100%;
+  animation: bannerLight 8s ease-in-out infinite;
+  pointer-events: none;
 }
 
 .rbo-banner img {
@@ -167,14 +201,80 @@ button {
   width: 100%;
   height: auto;
   object-fit: contain;
+  animation: bannerPulse 5s ease-in-out infinite;
 }
 
-
-
+/* Close the gap below the banner */
 .content {
   max-width: 850px;
   margin: auto;
-  padding: 20px 16px;
+  padding: 5px 12px 20px;
+}
+
+/* Dashboard ambient movement */
+body {
+  background:
+    radial-gradient(ellipse at 20% 20%, rgba(90, 45, 160, 0.16), transparent 55%),
+    radial-gradient(ellipse at 80% 80%, rgba(20, 100, 180, 0.12), transparent 55%),
+    var(--bg);
+  background-size: 200% 200%;
+  animation: dashboardAmbient 18s ease-in-out infinite;
+}
+
+/* Softly animated game cards */
+.game {
+  animation:
+    neonOrbit 5s linear infinite,
+    gameGlow 6s ease-in-out infinite;
+}
+
+/* Animations */
+@keyframes headerAmbient {
+  0% { background-position: 100% 50%; }
+  50% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+@keyframes bannerLight {
+  0% { background-position: 100% 50%; opacity: 0.15; }
+  50% { background-position: 0% 50%; opacity: 0.65; }
+  100% { background-position: 100% 50%; opacity: 0.15; }
+}
+
+@keyframes bannerPulse {
+  0%, 100% {
+    filter: brightness(0.96);
+  }
+  50% {
+    filter: brightness(1.06);
+  }
+}
+
+@keyframes dashboardAmbient {
+  0%, 100% { background-position: 0% 0%; }
+  50% { background-position: 100% 100%; }
+}
+
+@keyframes gameGlow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(0, 130, 255, 0.15),
+                0 0 18px rgba(0, 130, 255, 0.05);
+  }
+  50% {
+    box-shadow: 0 0 12px rgba(100, 80, 255, 0.25),
+                0 0 22px rgba(0, 130, 255, 0.12);
+  }
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .rbo-lobby-header::before,
+  .rbo-banner::after,
+  .rbo-banner img,
+  body,
+  .game {
+    animation: none !important;
+  }
 }
 
 .page {
@@ -316,7 +416,9 @@ button {
       #795bff,
       #07182b
     ) border-box;
-  animation: neonOrbit 5s linear infinite;
+  animation:
+  neonOrbit 5s linear infinite,
+  gameGlow 6s ease-in-out infinite;
   box-shadow:
     0 0 8px rgba(0, 130, 255, 0.18),
     0 0 18px rgba(0, 130, 255, 0.08);
