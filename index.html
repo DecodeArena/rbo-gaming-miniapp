@@ -381,7 +381,7 @@ body {
   left: 0;
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: #1b2b3c;
   border-top: 1px solid var(--border);
   padding: 10px 4px max(10px, env(safe-area-inset-bottom));
@@ -545,6 +545,22 @@ body {
     transform: translate(70px, 40px);
   }
 }
+
+/* RBO Admin Dashboard */
+.admin-form input, .admin-form textarea, .admin-form select {
+  width: 100%;
+  padding: 12px;
+  margin: 6px 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+}
+.admin-form label { display:block; font-size:13px; color:var(--muted); }
+.admin-game { border:1px solid var(--border); padding:12px; border-radius:10px; margin:10px 0; }
+.admin-game button { margin:4px; }
+.admin-status { overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
+
 </style>
 </head>
 
@@ -702,6 +718,33 @@ body {
   </div>
 </section>
 
+
+<!-- ADMIN DASHBOARD -->
+<section class="page" id="admin">
+  <h2>Game Management</h2>
+  <div class="panel">
+    <p id="admin-status" class="admin-status">Connecting to admin service...</p>
+  </div>
+
+  <div class="panel admin-form">
+    <h3 id="admin-form-title">Add Game</h3>
+    <label>Game Code</label>
+    <input id="admin-code" placeholder="game_code">
+    <label>Game Name</label>
+    <input id="admin-name" placeholder="Game name">
+    <label>Description</label>
+    <textarea id="admin-description" rows="3" placeholder="Game description"></textarea>
+    <label>Coin Reward</label>
+    <input id="admin-reward" type="number" min="0" step="1" value="0">
+    <label><input id="admin-active" type="checkbox"> Enabled</label>
+    <button class="play" onclick="adminSaveGame()">Save Game</button>
+    <button class="play" onclick="adminResetForm()">Clear</button>
+  </div>
+
+  <h3 class="section-title">Games</h3>
+  <div id="admin-games"></div>
+</section>
+
 </main>
 
 <!-- NAVIGATION -->
@@ -711,6 +754,7 @@ body {
   <button class="nav-button" onclick="showPage('referrals',this)">Network</button>
   <button class="nav-button" onclick="showPage('wallet',this)">Coins</button>
   <button class="nav-button" onclick="showPage('profile',this)">Profile</button>
+  <button class="nav-button" id="admin-nav" style="display:none" onclick="showPage('admin',this);adminLoadGames()">Admin</button>
 </nav>
 
 </div>
@@ -730,6 +774,120 @@ function showPage(pageId, button) {
   button.classList.add('active');
 }
 
+
+const RBO_ADMIN_ID = "8617242208";
+const RBO_ADMIN_API = "https://aicercmvgujjhoojcxrd.supabase.co/functions/v1/admin-games";
+
+function adminStatus(message) {
+  const el = document.getElementById("admin-status");
+  if (el) el.textContent = message;
+}
+
+function adminInit() {
+  const tgUser = window.Telegram?.WebApp?.initDataUnsafe?.user;
+  if (tgUser && String(tgUser.id) === RBO_ADMIN_ID) {
+    const nav = document.getElementById("admin-nav");
+    if (nav) nav.style.display = "block";
+  }
+}
+
+function adminResetForm() {
+  document.getElementById("admin-code").value = "";
+  document.getElementById("admin-code").disabled = false;
+  document.getElementById("admin-name").value = "";
+  document.getElementById("admin-description").value = "";
+  document.getElementById("admin-reward").value = "0";
+  document.getElementById("admin-active").checked = false;
+  document.getElementById("admin-form-title").textContent = "Add Game";
+}
+
+function adminEditGame(game) {
+  document.getElementById("admin-code").value = game.game_code || "";
+  document.getElementById("admin-code").disabled = true;
+  document.getElementById("admin-name").value = game.game_name || "";
+  document.getElementById("admin-description").value = game.description || "";
+  document.getElementById("admin-reward").value = game.reward_amount || 0;
+  document.getElementById("admin-active").checked = !!game.is_active;
+  document.getElementById("admin-form-title").textContent = "Edit Game";
+  window.scrollTo(0,0);
+}
+
+async function adminLoadGames() {
+  const tg = window.Telegram?.WebApp;
+  if (!tg?.initData) {
+    adminStatus("Open RBO GAMING inside Telegram to use Admin.");
+    return;
+  }
+  adminStatus("Loading games...");
+  try {
+    const response = await fetch(RBO_ADMIN_API, {
+      method: "GET",
+      credentials: "include",
+      headers: { "X-Telegram-Init-Data": tg.initData }
+    });
+    if (!response.ok) throw new Error("Request failed (" + response.status + ")");
+    const games = await response.json();
+    const container = document.getElementById("admin-games");
+    container.replaceChildren();
+    games.forEach(game => {
+      const card = document.createElement("div");
+      card.className = "admin-game";
+      const title = document.createElement("h3");
+      title.textContent = game.game_name || game.game_code;
+      const details = document.createElement("p");
+      details.textContent = game.game_code + " • " + (game.reward_amount ?? 0) + " Coins • " + (game.is_active ? "Enabled" : "Disabled");
+      const description = document.createElement("p");
+      description.textContent = game.description || "";
+      const button = document.createElement("button");
+      button.className = "play";
+      button.textContent = "Edit";
+      button.onclick = () => adminEditGame(game);
+      card.append(title, details, description, button);
+      container.append(card);
+    });
+    adminStatus("Loaded " + games.length + " games.");
+  } catch (e) {
+    adminStatus("Admin API not connected: " + e.message);
+  }
+}
+
+async function adminSaveGame() {
+  const tg = window.Telegram?.WebApp;
+  if (!tg?.initData) {
+    adminStatus("Open RBO GAMING inside Telegram.");
+    return;
+  }
+  const data = {
+    game_code: document.getElementById("admin-code").value.trim(),
+    game_name: document.getElementById("admin-name").value.trim(),
+    description: document.getElementById("admin-description").value.trim(),
+    reward_amount: Number(document.getElementById("admin-reward").value),
+    is_active: document.getElementById("admin-active").checked
+  };
+  if (!data.game_code || !data.game_name || !Number.isSafeInteger(data.reward_amount) || data.reward_amount < 0) {
+    adminStatus("Enter a game code, name and valid whole-number Coin reward.");
+    return;
+  }
+  adminStatus("Saving...");
+  try {
+    const response = await fetch(RBO_ADMIN_API, {
+      method: "POST",
+      credentials: "include",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Init-Data": tg.initData
+      },
+      body: JSON.stringify(data)
+    });
+    if (!response.ok) throw new Error("Request failed (" + response.status + ")");
+    adminStatus("Game saved.");
+    adminResetForm();
+    await adminLoadGames();
+  } catch (e) {
+    adminStatus("Admin API not connected: " + e.message);
+  }
+}
+
 function openGame(gameName) {
   alert(gameName + ' game interface will be added in Stage 2.');
 }
@@ -740,6 +898,7 @@ function openLobby() {
 }
 
 window.setTimeout(openLobby, 6000);
+adminInit();
 
 if (window.Telegram && window.Telegram.WebApp) {
   const tg = window.Telegram.WebApp;
