@@ -561,6 +561,47 @@ body {
 .admin-game button { margin:4px; }
 .admin-status { overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
 
+
+/* Admin Control Centre - isolated dashboard styles */
+.admin-module-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 16px 0;
+}
+.admin-module {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.admin-module h3 {
+  margin-top: 0;
+  color: var(--text);
+  font-size: 15px;
+}
+.admin-module-content {
+  min-width: 0;
+}
+.admin-module-status {
+  color: var(--muted);
+  font-size: 13px;
+}
+.admin-analytics {
+  margin: 18px 0;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+@media (max-width: 360px) {
+  .admin-module-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
 </head>
 
@@ -721,6 +762,11 @@ body {
 
 <!-- ADMIN DASHBOARD -->
 <section class="page" id="admin">
+  <h2>Admin Control Centre</h2>
+  <div class="admin-module-grid">
+    <div class="admin-module">
+      <h3>Game Management</h3>
+      <div class="admin-module-content">
   <h2>Game Management</h2>
   <div class="panel">
     <p id="admin-status" class="admin-status">Connecting to admin service...</p>
@@ -743,6 +789,145 @@ body {
 
   <h3 class="section-title">Games</h3>
   <div id="admin-games"></div>
+</div>
+    </div>
+
+
+<div class="admin-module">
+  <h3>Banner &amp; Advertising Management</h3>
+  <p>Manage advertising providers, campaigns and player Coin rewards.</p>
+
+  <div class="admin-module-content admin-form">
+    <h4>Global Advertisement Reward</h4>
+    <label>Coins awarded for a verified ad event</label>
+    <input id="ad-reward-coins" type="number" min="0" step="1" value="0">
+    <button class="play" type="button" onclick="adsSaveReward()">Save Reward Setting</button>
+  </div>
+
+  <div class="admin-module-content admin-form">
+    <h4>Advertising Provider</h4>
+    <input id="ad-provider-id" type="hidden">
+    <label>Provider Name</label>
+    <input id="ad-provider-name" placeholder="Provider name">
+    <label>Provider Key (unique identifier)</label>
+    <input id="ad-provider-key" placeholder="example_provider">
+    <label>Integration Type</label>
+    <select id="ad-provider-type">
+      <option value="direct">Direct</option>
+      <option value="script">Script</option>
+      <option value="sdk">SDK</option>
+      <option value="server_api">Server API</option>
+    </select>
+    <label><input id="ad-provider-active" type="checkbox" checked> Provider enabled</label>
+    <p class="admin-module-status">Do not enter API keys, passwords or provider secrets here. Secrets belong in server environment variables.</p>
+    <button class="play" type="button" onclick="adsSaveProvider()">Save Provider</button>
+    <button class="play" type="button" onclick="adsResetProvider()">Clear Provider Form</button>
+    <h4>Saved Providers</h4>
+    <div id="ad-providers-list"></div>
+  </div>
+
+  <div class="admin-module-content admin-form">
+    <h4 id="ad-campaign-form-title">Create Campaign</h4>
+    <input id="ad-campaign-id" type="hidden">
+
+    <label>Campaign Name</label>
+    <input id="ad-campaign-name" placeholder="Campaign name">
+
+    <label>Advertisement Format</label>
+    <select id="ad-format">
+      <option value="banner">Banner</option>
+      <option value="native">Native</option>
+      <option value="rewarded">Rewarded Video</option>
+      <option value="video">Video (non-rewarded)</option>
+    </select>
+
+    <label>Campaign Status</label>
+    <select id="ad-campaign-status">
+      <option value="draft">Draft</option>
+      <option value="active">Active</option>
+      <option value="paused">Paused</option>
+      <option value="archived">Archived</option>
+    </select>
+
+    <label>Provider</label>
+    <select id="ad-campaign-provider">
+      <option value="">No provider selected</option>
+    </select>
+
+    <label>Image / Asset Path</label>
+    <input id="ad-asset-path" placeholder="Storage path or asset reference">
+
+    <label>Media URL</label>
+    <input id="ad-media-url" type="url" placeholder="https://example.com/media">
+
+    <label>Destination Website URL (banner/native)</label>
+    <input id="ad-destination-url" type="url" placeholder="https://advertiser.example">
+
+    <label>Native Advertisement Title</label>
+    <input id="ad-native-title" placeholder="Advertisement title">
+
+    <label>Native Advertisement Body</label>
+    <textarea id="ad-native-body" rows="3" placeholder="Advertisement description"></textarea>
+
+    <label>Call to Action</label>
+    <input id="ad-call-to-action" placeholder="Learn More">
+
+    <label>Provider Ad Unit</label>
+    <input id="ad-provider-unit" placeholder="Provider-specific ad unit ID">
+
+    <label>Display Order</label>
+    <input id="ad-display-order" type="number" min="0" step="1" value="0">
+
+    <label>Campaign Start</label>
+    <input id="ad-starts-at" type="datetime-local">
+
+    <label>Campaign End</label>
+    <input id="ad-ends-at" type="datetime-local">
+
+    <p class="admin-module-status">Banner/native rewards are triggered when the RBO tracking redirect is requested; this does not verify that the external advertiser page loaded. Rewarded-video rewards require a provider-confirmed completion callback. Provider-specific video integration must also be configured.</p>
+
+    <button class="play" type="button" onclick="adsSaveCampaign()">Save Campaign</button>
+    <button class="play" type="button" onclick="adsResetCampaign()">Clear Campaign Form</button>
+
+    <h4>Campaigns</h4>
+    <div id="ad-campaigns-list"></div>
+  </div>
+
+  <p id="ad-management-status" class="admin-module-status">Advertising admin connection is ready to load.</p>
+  <button class="play" type="button" onclick="adminLoadAds()">Refresh Advertising Data</button>
+</div>
+
+
+    <div class="admin-module">
+      <h3>Moderators</h3>
+      <p>Moderator accounts, individual permissions, suspension and access revocation.</p>
+      <p class="admin-module-status">Backend setup pending.</p>
+    </div>
+
+    <div class="admin-module">
+      <h3>Admin Wallet (USDT)</h3>
+      <p>Wallet balance, authorized payouts, bulk disbursements and reconciliation.</p>
+      <p class="admin-module-status">Backend setup pending.</p>
+    </div>
+
+    <div class="admin-module">
+      <h3>Transactions</h3>
+      <p>Transaction records, statuses, references and financial reconciliation.</p>
+      <p class="admin-module-status">Backend setup pending.</p>
+    </div>
+
+    <div class="admin-module">
+      <h3>Audit Logs</h3>
+      <p>Administrator actions, moderator activity, security events and sensitive changes.</p>
+      <p class="admin-module-status">Backend setup pending.</p>
+    </div>
+  </div>
+
+  <div class="admin-analytics">
+    <h3>Analytics &amp; Reports</h3>
+    <p>Aggregate platform, game, player, advertising, competition and financial reporting.</p>
+    <p class="admin-module-status">Reporting backend setup pending.</p>
+  </div>
 </section>
 
 </main>
@@ -754,7 +939,7 @@ body {
   <button class="nav-button" onclick="showPage('referrals',this)">Network</button>
   <button class="nav-button" onclick="showPage('wallet',this)">Coins</button>
   <button class="nav-button" onclick="showPage('profile',this)">Profile</button>
-  <button class="nav-button" id="admin-nav" style="display:none" onclick="showPage('admin',this);adminLoadGames()">Admin</button>
+  <button class="nav-button" id="admin-nav" style="display:none" onclick="showPage('admin',this);adminLoadGames();adminLoadAds()">Admin</button>
 </nav>
 
 </div>
@@ -777,6 +962,307 @@ function showPage(pageId, button) {
 
 const RBO_ADMIN_ID = "8617242208";
 const RBO_ADMIN_API = "https://aicercmvgujjhoojcxrd.supabase.co/functions/v1/admin-games";
+
+
+const RBO_ADS_API = "https://aicercmvgujjhoojcxrd.supabase.co/functions/v1/admin-ads";
+let adsCampaigns = [];
+let adsProviders = [];
+
+function adsStatus(message) {
+  const el = document.getElementById("ad-management-status");
+  if (el) el.textContent = message;
+}
+
+async function adsRequest(payload) {
+  const tg = window.Telegram?.WebApp;
+  if (!tg?.initData) throw new Error("Open RBO GAMING inside Telegram.");
+  const response = await fetch(RBO_ADS_API, {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Telegram-Init-Data": tg.initData
+    },
+    body: JSON.stringify(payload)
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok || result.ok === false) {
+    throw new Error(result.error || result.message || "Advertising request failed (" + response.status + ")");
+  }
+  return result.data ?? result;
+}
+
+function adsEscape(value) {
+  return String(value ?? "").replace(/[&<>"']/g, ch => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+  })[ch]);
+}
+
+function adsDateInput(value) {
+  if (!value) return "";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "";
+  const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+  return local.toISOString().slice(0, 16);
+}
+
+async function adminLoadAds() {
+  adsStatus("Loading advertising settings...");
+  try {
+    const data = await adsRequest({ action: "admin_list" });
+    adsCampaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
+    adsProviders = Array.isArray(data.providers) ? data.providers : [];
+
+    const settings = data.reward_settings;
+    const setting = Array.isArray(settings) ? settings[0] : settings;
+    if (setting && setting.reward_coins !== undefined) {
+      document.getElementById("ad-reward-coins").value = setting.reward_coins;
+    }
+
+    adsRenderProviders();
+    adsRenderCampaigns();
+    adsStatus("Advertising data loaded. " + adsProviders.length + " providers and " + adsCampaigns.length + " campaigns.");
+  } catch (e) {
+    adsStatus("Advertising connection error: " + e.message);
+  }
+}
+
+function adsRenderProviders() {
+  const select = document.getElementById("ad-campaign-provider");
+  const current = select.value;
+  select.replaceChildren(new Option("No provider selected", ""));
+  adsProviders.forEach(provider => {
+    select.add(new Option(
+      provider.provider_name + (provider.active ? "" : " (disabled)"),
+      provider.id
+    ));
+  });
+  if (current) select.value = current;
+
+  const list = document.getElementById("ad-providers-list");
+  list.replaceChildren();
+  adsProviders.forEach(provider => {
+    const card = document.createElement("div");
+    card.className = "admin-game";
+    const title = document.createElement("h4");
+    title.textContent = provider.provider_name;
+    const details = document.createElement("p");
+    details.textContent = provider.provider_key + " • " + provider.integration_type + " • " + (provider.active ? "Enabled" : "Disabled");
+    const edit = document.createElement("button");
+    edit.className = "play";
+    edit.textContent = "Edit";
+    edit.onclick = () => adsEditProvider(provider.id);
+    card.append(title, details, edit);
+    list.append(card);
+  });
+}
+
+function adsRenderCampaigns() {
+  const list = document.getElementById("ad-campaigns-list");
+  list.replaceChildren();
+  adsCampaigns.forEach(campaign => {
+    const card = document.createElement("div");
+    card.className = "admin-game";
+    const title = document.createElement("h4");
+    title.textContent = campaign.campaign_name || "Unnamed campaign";
+    const details = document.createElement("p");
+    details.textContent = campaign.ad_format + " • " + campaign.status + " • " +
+      (campaign.provider_id ? (adsProviders.find(p => p.id === campaign.provider_id)?.provider_name || "Provider assigned") : "No provider");
+    const edit = document.createElement("button");
+    edit.className = "play";
+    edit.textContent = "Edit";
+    edit.onclick = () => adsEditCampaign(campaign.id);
+    card.append(title, details, edit);
+
+    if (campaign.status !== "archived") {
+      const toggle = document.createElement("button");
+      toggle.className = "play";
+      toggle.textContent = campaign.status === "active" ? "Pause" : "Activate";
+      toggle.onclick = () => adsChangeCampaignStatus(campaign.id, campaign.status === "active" ? "paused" : "active");
+      const archive = document.createElement("button");
+      archive.className = "play";
+      archive.textContent = "Archive";
+      archive.onclick = () => adsArchiveCampaign(campaign.id);
+      card.append(toggle, archive);
+    }
+    list.append(card);
+  });
+}
+
+function adsResetProvider() {
+  document.getElementById("ad-provider-id").value = "";
+  document.getElementById("ad-provider-name").value = "";
+  document.getElementById("ad-provider-key").value = "";
+  document.getElementById("ad-provider-type").value = "direct";
+  document.getElementById("ad-provider-active").checked = true;
+}
+
+function adsEditProvider(id) {
+  const p = adsProviders.find(item => item.id === id);
+  if (!p) return;
+  document.getElementById("ad-provider-id").value = p.id;
+  document.getElementById("ad-provider-name").value = p.provider_name || "";
+  document.getElementById("ad-provider-key").value = p.provider_key || "";
+  document.getElementById("ad-provider-type").value = p.integration_type || "direct";
+  document.getElementById("ad-provider-active").checked = !!p.active;
+  document.getElementById("ad-provider-name").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function adsSaveProvider() {
+  const payload = {
+    action: "admin_save_provider",
+    provider_name: document.getElementById("ad-provider-name").value.trim(),
+    provider_key: document.getElementById("ad-provider-key").value.trim(),
+    integration_type: document.getElementById("ad-provider-type").value,
+    active: document.getElementById("ad-provider-active").checked
+  };
+  const id = document.getElementById("ad-provider-id").value;
+  if (id) payload.id = id;
+  if (!payload.provider_name || !payload.provider_key) {
+    adsStatus("Enter a provider name and unique provider key.");
+    return;
+  }
+  try {
+    await adsRequest(payload);
+    adsResetProvider();
+    await adminLoadAds();
+    adsStatus("Provider saved.");
+  } catch (e) {
+    adsStatus("Provider save failed: " + e.message);
+  }
+}
+
+function adsResetCampaign() {
+  document.getElementById("ad-campaign-id").value = "";
+  document.getElementById("ad-campaign-form-title").textContent = "Create Campaign";
+  document.getElementById("ad-campaign-name").value = "";
+  document.getElementById("ad-format").value = "banner";
+  document.getElementById("ad-campaign-status").value = "draft";
+  document.getElementById("ad-campaign-provider").value = "";
+  document.getElementById("ad-asset-path").value = "";
+  document.getElementById("ad-media-url").value = "";
+  document.getElementById("ad-destination-url").value = "";
+  document.getElementById("ad-native-title").value = "";
+  document.getElementById("ad-native-body").value = "";
+  document.getElementById("ad-call-to-action").value = "";
+  document.getElementById("ad-provider-unit").value = "";
+  document.getElementById("ad-display-order").value = "0";
+  document.getElementById("ad-starts-at").value = "";
+  document.getElementById("ad-ends-at").value = "";
+}
+
+function adsEditCampaign(id) {
+  const c = adsCampaigns.find(item => item.id === id);
+  if (!c) return;
+  document.getElementById("ad-campaign-id").value = c.id;
+  document.getElementById("ad-campaign-form-title").textContent = "Edit Campaign";
+  document.getElementById("ad-campaign-name").value = c.campaign_name || "";
+  document.getElementById("ad-format").value = c.ad_format || "banner";
+  document.getElementById("ad-campaign-status").value = c.status || "draft";
+  document.getElementById("ad-campaign-provider").value = c.provider_id || "";
+  document.getElementById("ad-asset-path").value = c.asset_path || "";
+  document.getElementById("ad-media-url").value = c.media_url || "";
+  document.getElementById("ad-destination-url").value = c.destination_url || "";
+  document.getElementById("ad-native-title").value = c.native_title || "";
+  document.getElementById("ad-native-body").value = c.native_body || "";
+  document.getElementById("ad-call-to-action").value = c.call_to_action || "";
+  document.getElementById("ad-provider-unit").value = c.provider_ad_unit || "";
+  document.getElementById("ad-display-order").value = c.display_order ?? 0;
+  document.getElementById("ad-starts-at").value = adsDateInput(c.starts_at);
+  document.getElementById("ad-ends-at").value = adsDateInput(c.ends_at);
+  document.getElementById("ad-campaign-name").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function adsSaveCampaign() {
+  const number = Number(document.getElementById("ad-display-order").value);
+  const payload = {
+    action: "admin_save_campaign",
+    campaign_name: document.getElementById("ad-campaign-name").value.trim(),
+    ad_format: document.getElementById("ad-format").value,
+    status: document.getElementById("ad-campaign-status").value,
+    provider_id: document.getElementById("ad-campaign-provider").value || null,
+    asset_path: document.getElementById("ad-asset-path").value.trim() || null,
+    media_url: document.getElementById("ad-media-url").value.trim() || null,
+    destination_url: document.getElementById("ad-destination-url").value.trim() || null,
+    native_title: document.getElementById("ad-native-title").value.trim() || null,
+    native_body: document.getElementById("ad-native-body").value.trim() || null,
+    call_to_action: document.getElementById("ad-call-to-action").value.trim() || null,
+    provider_ad_unit: document.getElementById("ad-provider-unit").value.trim() || null,
+    display_order: number,
+    starts_at: document.getElementById("ad-starts-at").value ? new Date(document.getElementById("ad-starts-at").value).toISOString() : null,
+    ends_at: document.getElementById("ad-ends-at").value ? new Date(document.getElementById("ad-ends-at").value).toISOString() : null
+  };
+  const id = document.getElementById("ad-campaign-id").value;
+  if (id) payload.id = id;
+  if (!payload.campaign_name || !Number.isSafeInteger(number) || number < 0) {
+    adsStatus("Enter a campaign name and a valid whole-number display order.");
+    return;
+  }
+  try {
+    await adsRequest(payload);
+    adsResetCampaign();
+    await adminLoadAds();
+    adsStatus("Campaign saved.");
+  } catch (e) {
+    adsStatus("Campaign save failed: " + e.message);
+  }
+}
+
+async function adsChangeCampaignStatus(id, status) {
+  const c = adsCampaigns.find(item => item.id === id);
+  if (!c) return;
+  const payload = {
+    action: "admin_save_campaign",
+    id: c.id,
+    campaign_name: c.campaign_name,
+    ad_format: c.ad_format,
+    status,
+    provider_id: c.provider_id,
+    asset_path: c.asset_path,
+    media_url: c.media_url,
+    destination_url: c.destination_url,
+    native_title: c.native_title,
+    native_body: c.native_body,
+    call_to_action: c.call_to_action,
+    provider_ad_unit: c.provider_ad_unit,
+    display_order: c.display_order ?? 0,
+    starts_at: c.starts_at,
+    ends_at: c.ends_at
+  };
+  try {
+    await adsRequest(payload);
+    await adminLoadAds();
+    adsStatus("Campaign status changed to " + status + ".");
+  } catch (e) {
+    adsStatus("Could not change campaign status: " + e.message);
+  }
+}
+
+async function adsArchiveCampaign(id) {
+  if (!window.confirm("Archive this advertising campaign?")) return;
+  try {
+    await adsRequest({ action: "admin_archive_campaign", id });
+    await adminLoadAds();
+    adsStatus("Campaign archived.");
+  } catch (e) {
+    adsStatus("Could not archive campaign: " + e.message);
+  }
+}
+
+async function adsSaveReward() {
+  const reward = Number(document.getElementById("ad-reward-coins").value);
+  if (!Number.isSafeInteger(reward) || reward < 0) {
+    adsStatus("Reward must be a non-negative whole number of Coins.");
+    return;
+  }
+  try {
+    await adsRequest({ action: "admin_set_reward", reward_coins: reward });
+    adsStatus("Global ad reward setting saved: " + reward + " Coins.");
+  } catch (e) {
+    adsStatus("Reward setting save failed: " + e.message);
+  }
+}
+
 
 function adminStatus(message) {
   const el = document.getElementById("admin-status");
