@@ -557,6 +557,8 @@ body {
   color: var(--text);
 }
 .admin-form label { display:block; font-size:13px; color:var(--muted); }
+.admin-form label.ad-date-option { display:flex; align-items:center; gap:8px; }
+.admin-form label.ad-date-option input[type="checkbox"] { flex:0 0 auto; margin:0; }
 .admin-game { border:1px solid var(--border); padding:12px; border-radius:10px; margin:10px 0; }
 .admin-game button { margin:4px; }
 .admin-status { overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
@@ -852,10 +854,10 @@ body {
     <label>Display Order</label>
     <input id="ad-display-order" type="number" min="0" step="1" value="0">
 
-    <label><input id="ad-start-indefinite" type="checkbox" checked onchange="adsToggleCampaignDates()"> No start date (start immediately)</label>
+    <label class="ad-date-option"><input id="ad-start-indefinite" type="checkbox" checked onchange="adsToggleCampaignDates()"> No start date (start immediately)</label>
     <label>Campaign Start Date</label>
     <input id="ad-starts-at" type="datetime-local" disabled>
-    <label><input id="ad-end-indefinite" type="checkbox" checked onchange="adsToggleCampaignDates()"> No end date (never expires)</label>
+    <label class="ad-date-option"><input id="ad-end-indefinite" type="checkbox" checked onchange="adsToggleCampaignDates()"> No end date (never expires)</label>
     <label>Campaign End Date</label>
     <input id="ad-ends-at" type="datetime-local" disabled>
 
