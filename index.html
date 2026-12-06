@@ -562,45 +562,16 @@ body {
 .admin-status { overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
 
 
-/* Admin Control Centre - isolated dashboard styles */
-.admin-module-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin: 16px 0;
-}
-.admin-module {
-  min-width: 0;
-  padding: 14px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-  overflow-wrap: anywhere;
-}
-.admin-module h3 {
-  margin-top: 0;
-  color: var(--text);
-  font-size: 15px;
-}
-.admin-module-content {
-  min-width: 0;
-}
-.admin-module-status {
-  color: var(--muted);
-  font-size: 13px;
-}
-.admin-analytics {
-  margin: 18px 0;
-  padding: 16px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-@media (max-width: 360px) {
-  .admin-module-grid {
-    grid-template-columns: 1fr;
-  }
-}
+/* Admin Control Centre - exclusive accordion */
+.admin-module-grid { display:grid; grid-template-columns:1fr; gap:10px; margin:16px 0; }
+.admin-module { min-width:0; padding:0; border:1px solid var(--border); border-radius:12px; background:var(--surface); overflow-wrap:anywhere; }
+.admin-accordion-trigger { display:flex; width:100%; align-items:center; justify-content:space-between; gap:12px; padding:16px; border:0; border-radius:12px; background:var(--surface); color:var(--text); text-align:left; font-size:15px; font-weight:700; cursor:pointer; }
+.admin-accordion-trigger::after { content:"+"; color:var(--muted); font-size:20px; }
+.admin-accordion-trigger[aria-expanded="true"]::after { content:"−"; }
+.admin-accordion-panel { min-width:0; padding:0 14px 14px; }
+.admin-module-content { min-width:0; }
+.admin-module-status { color:var(--muted); font-size:13px; }
+.admin-analytics { margin:0; }
 
 </style>
 </head>
@@ -854,11 +825,14 @@ body {
       <option value="">No provider selected</option>
     </select>
 
-    <label>Image / Asset Path</label>
-    <input id="ad-asset-path" placeholder="Storage path or asset reference">
-
-    <label>Media URL</label>
-    <input id="ad-media-url" type="url" placeholder="https://example.com/media">
+    <label>Select Image or Video from your device</label>
+    <input id="ad-media-file" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+    <button class="play" type="button" onclick="adsUploadMedia()">Upload Selected Media</button>
+    <p id="ad-upload-status" class="admin-module-status">Choose a file, then upload it to RBO Storage (maximum 20 MB).</p>
+    <label>Uploaded Asset Path</label>
+    <input id="ad-asset-path" readonly placeholder="Uploaded Storage path appears here">
+    <label>Uploaded Media URL</label>
+    <input id="ad-media-url" type="url" readonly placeholder="Uploaded media URL appears here">
 
     <label>Destination Website URL (banner/native)</label>
     <input id="ad-destination-url" type="url" placeholder="https://advertiser.example">
@@ -878,11 +852,12 @@ body {
     <label>Display Order</label>
     <input id="ad-display-order" type="number" min="0" step="1" value="0">
 
-    <label>Campaign Start</label>
-    <input id="ad-starts-at" type="datetime-local">
-
-    <label>Campaign End</label>
-    <input id="ad-ends-at" type="datetime-local">
+    <label><input id="ad-start-indefinite" type="checkbox" checked onchange="adsToggleCampaignDates()"> No start date (start immediately)</label>
+    <label>Campaign Start Date</label>
+    <input id="ad-starts-at" type="datetime-local" disabled>
+    <label><input id="ad-end-indefinite" type="checkbox" checked onchange="adsToggleCampaignDates()"> No end date (never expires)</label>
+    <label>Campaign End Date</label>
+    <input id="ad-ends-at" type="datetime-local" disabled>
 
     <p class="admin-module-status">Banner/native rewards are triggered when the RBO tracking redirect is requested; this does not verify that the external advertiser page loaded. Rewarded-video rewards require a provider-confirmed completion callback. Provider-specific video integration must also be configured.</p>
 
@@ -921,9 +896,7 @@ body {
       <p>Administrator actions, moderator activity, security events and sensitive changes.</p>
       <p class="admin-module-status">Backend setup pending.</p>
     </div>
-  </div>
-
-  <div class="admin-analytics">
+  </div><div class="admin-analytics">
     <h3>Analytics &amp; Reports</h3>
     <p>Aggregate platform, game, player, advertising, competition and financial reporting.</p>
     <p class="admin-module-status">Reporting backend setup pending.</p>
@@ -978,7 +951,6 @@ async function adsRequest(payload) {
   if (!tg?.initData) throw new Error("Open RBO GAMING inside Telegram.");
   const response = await fetch(RBO_ADS_API, {
     method: "POST",
-    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       "X-Telegram-Init-Data": tg.initData
@@ -990,6 +962,38 @@ async function adsRequest(payload) {
     throw new Error(result.error || result.message || "Advertising request failed (" + response.status + ")");
   }
   return result.data ?? result;
+}
+
+async function adsUploadMedia() {
+  const tg = window.Telegram?.WebApp;
+  const file = document.getElementById("ad-media-file").files?.[0];
+  const status = document.getElementById("ad-upload-status");
+  const allowed = new Set(["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm"]);
+
+  if (!tg?.initData) { status.textContent = "Open RBO GAMING inside Telegram to upload media."; return; }
+  if (!file) { status.textContent = "Choose an image or video file first."; return; }
+  if (!allowed.has(file.type)) { status.textContent = "Unsupported file type. Choose JPG, PNG, WEBP, GIF, MP4 or WEBM."; return; }
+  if (file.size < 1 || file.size > 20 * 1024 * 1024) { status.textContent = "File must be greater than 0 bytes and no larger than 20 MB."; return; }
+
+  status.textContent = "Uploading media...";
+  try {
+    const form = new FormData();
+    form.append("file", file, file.name);
+    const response = await fetch(RBO_ADS_API, {
+      method: "POST",
+      headers: { "X-Telegram-Init-Data": tg.initData },
+      body: form
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || result.ok === false) throw new Error(result.error || result.message || "Upload failed (" + response.status + ")");
+    const data = result.data ?? result;
+    if (!data.asset_path || !data.media_url) throw new Error("Upload response did not include the media path and URL.");
+    document.getElementById("ad-asset-path").value = data.asset_path;
+    document.getElementById("ad-media-url").value = data.media_url;
+    status.textContent = "Upload complete: " + file.name;
+  } catch (e) {
+    status.textContent = "Media upload failed: " + e.message;
+  }
 }
 
 function adsEscape(value) {
@@ -1132,6 +1136,11 @@ async function adsSaveProvider() {
   }
 }
 
+function adsToggleCampaignDates() {
+  document.getElementById("ad-starts-at").disabled = document.getElementById("ad-start-indefinite").checked;
+  document.getElementById("ad-ends-at").disabled = document.getElementById("ad-end-indefinite").checked;
+}
+
 function adsResetCampaign() {
   document.getElementById("ad-campaign-id").value = "";
   document.getElementById("ad-campaign-form-title").textContent = "Create Campaign";
@@ -1141,6 +1150,8 @@ function adsResetCampaign() {
   document.getElementById("ad-campaign-provider").value = "";
   document.getElementById("ad-asset-path").value = "";
   document.getElementById("ad-media-url").value = "";
+  document.getElementById("ad-media-file").value = "";
+  document.getElementById("ad-upload-status").textContent = "Choose a file, then upload it to RBO Storage (maximum 20 MB).";
   document.getElementById("ad-destination-url").value = "";
   document.getElementById("ad-native-title").value = "";
   document.getElementById("ad-native-body").value = "";
@@ -1149,6 +1160,9 @@ function adsResetCampaign() {
   document.getElementById("ad-display-order").value = "0";
   document.getElementById("ad-starts-at").value = "";
   document.getElementById("ad-ends-at").value = "";
+  document.getElementById("ad-start-indefinite").checked = true;
+  document.getElementById("ad-end-indefinite").checked = true;
+  adsToggleCampaignDates();
 }
 
 function adsEditCampaign(id) {
@@ -1170,6 +1184,11 @@ function adsEditCampaign(id) {
   document.getElementById("ad-display-order").value = c.display_order ?? 0;
   document.getElementById("ad-starts-at").value = adsDateInput(c.starts_at);
   document.getElementById("ad-ends-at").value = adsDateInput(c.ends_at);
+  document.getElementById("ad-start-indefinite").checked = !c.starts_at;
+  document.getElementById("ad-end-indefinite").checked = !c.ends_at;
+  adsToggleCampaignDates();
+  document.getElementById("ad-media-file").value = "";
+  document.getElementById("ad-upload-status").textContent = "Select a new file only if you want to replace the current media.";
   document.getElementById("ad-campaign-name").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
@@ -1189,8 +1208,8 @@ async function adsSaveCampaign() {
     call_to_action: document.getElementById("ad-call-to-action").value.trim() || null,
     provider_ad_unit: document.getElementById("ad-provider-unit").value.trim() || null,
     display_order: number,
-    starts_at: document.getElementById("ad-starts-at").value ? new Date(document.getElementById("ad-starts-at").value).toISOString() : null,
-    ends_at: document.getElementById("ad-ends-at").value ? new Date(document.getElementById("ad-ends-at").value).toISOString() : null
+    starts_at: document.getElementById("ad-start-indefinite").checked ? null : (document.getElementById("ad-starts-at").value ? new Date(document.getElementById("ad-starts-at").value).toISOString() : null),
+    ends_at: document.getElementById("ad-end-indefinite").checked ? null : (document.getElementById("ad-ends-at").value ? new Date(document.getElementById("ad-ends-at").value).toISOString() : null)
   };
   const id = document.getElementById("ad-campaign-id").value;
   if (id) payload.id = id;
@@ -1384,6 +1403,58 @@ function openLobby() {
 }
 
 window.setTimeout(openLobby, 6000);
+function adminInitAccordion() {
+  const grid = document.querySelector("#admin .admin-module-grid");
+  if (!grid) return;
+  const analytics = document.querySelector("#admin .admin-analytics");
+  if (analytics) {
+    analytics.classList.add("admin-module");
+    grid.appendChild(analytics);
+  }
+
+  grid.querySelectorAll(".admin-module").forEach((module, index) => {
+    if (module.dataset.accordionReady === "true") return;
+    const heading = Array.from(module.children).find(el => el.tagName === "H3");
+    if (!heading) return;
+
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    trigger.className = "admin-accordion-trigger";
+    trigger.textContent = heading.textContent.trim();
+    trigger.setAttribute("aria-expanded", "false");
+    trigger.setAttribute("aria-controls", "admin-accordion-panel-" + index);
+
+    const panel = document.createElement("div");
+    panel.className = "admin-accordion-panel";
+    panel.id = "admin-accordion-panel-" + index;
+    panel.hidden = true;
+
+    let node = heading.nextSibling;
+    while (node) {
+      const next = node.nextSibling;
+      panel.appendChild(node);
+      node = next;
+    }
+    heading.replaceWith(trigger);
+    module.appendChild(panel);
+    module.dataset.accordionReady = "true";
+
+    trigger.addEventListener("click", () => {
+      const open = trigger.getAttribute("aria-expanded") !== "true";
+      grid.querySelectorAll(".admin-accordion-trigger").forEach(other => {
+        other.setAttribute("aria-expanded", "false");
+        const otherPanel = document.getElementById(other.getAttribute("aria-controls"));
+        if (otherPanel) otherPanel.hidden = true;
+      });
+      if (open) {
+        trigger.setAttribute("aria-expanded", "true");
+        panel.hidden = false;
+      }
+    });
+  });
+}
+
+adminInitAccordion();
 adminInit();
 
 if (window.Telegram && window.Telegram.WebApp) {
