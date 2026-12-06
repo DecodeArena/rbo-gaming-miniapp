@@ -557,8 +557,21 @@ body {
   color: var(--text);
 }
 .admin-form label { display:block; font-size:13px; color:var(--muted); }
-.admin-form label.ad-date-option { display:flex; align-items:center; gap:8px; }
-.admin-form label.ad-date-option input[type="checkbox"] { flex:0 0 auto; margin:0; }
+.admin-form label.ad-date-option {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  justify-items: start;
+  column-gap: 8px;
+  width: 100%;
+  text-align: left;
+}
+.admin-form label.ad-date-option input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  margin: 0;
+}
 .admin-game { border:1px solid var(--border); padding:12px; border-radius:10px; margin:10px 0; }
 .admin-game button { margin:4px; }
 .admin-status { overflow-wrap:anywhere; color:var(--muted); font-size:13px; }
