@@ -804,7 +804,24 @@ body {
       <option value="sdk">SDK</option>
       <option value="server_api">Server API</option>
     </select>
-    <label><input id="ad-provider-active" type="checkbox" checked> Provider enabled</label>
+    <h4>Provider Adapter Settings</h4>
+  <label>Adapter Configuration Profile (does not install provider code)</label>
+  <select id="ad-provider-adapter">
+    <option value="none">No adapter configured</option>
+    <option value="sdk_generic">Generic SDK</option>
+    <option value="monetag_telegram">Monetag — Telegram Mini App</option>
+  </select>
+  <label>SDK URL</label>
+  <input id="ad-adapter-sdk-url" type="url" placeholder="https://provider.example/sdk.js">
+  <label>Zone ID</label>
+  <input id="ad-adapter-zone-id" placeholder="Provider zone ID">
+  <label>SDK Function</label>
+  <input id="ad-adapter-sdk-function" placeholder="SDK function name">
+  <label>Rewarded Ad Method</label>
+  <input id="ad-adapter-rewarded-method" placeholder="e.g. pop">
+  <label>Interstitial Method</label>
+  <input id="ad-adapter-interstitial-method" placeholder="e.g. inApp">
+  <label><input id="ad-provider-active" type="checkbox" checked> Provider enabled</label>
     <p class="admin-module-status">Do not enter API keys, passwords or provider secrets here. Secrets belong in server environment variables.</p>
     <button class="play" type="button" onclick="adsSaveProvider()">Save Provider</button>
     <button class="play" type="button" onclick="adsResetProvider()">Clear Provider Form</button>
@@ -827,7 +844,13 @@ body {
       <option value="video">Video (non-rewarded)</option>
     </select>
 
-    <label>Campaign Status</label>
+    <label>Advertisement Placement</label>
+<select id="ad-placement">
+  <option value="lobby">Lobby</option>
+  <option value="post_match">Post-match pop-up</option>
+  <option value="both">Both</option>
+</select>
+<label>Campaign Status</label>
     <select id="ad-campaign-status">
       <option value="draft">Draft</option>
       <option value="active">Active</option>
@@ -966,6 +989,7 @@ async function adsRequest(payload) {
   if (!tg?.initData) throw new Error("Open RBO GAMING inside Telegram.");
   const response = await fetch(RBO_ADS_API, {
     method: "POST",
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       "X-Telegram-Init-Data": tg.initData
@@ -996,6 +1020,7 @@ async function adsUploadMedia() {
     form.append("file", file, file.name);
     const response = await fetch(RBO_ADS_API, {
       method: "POST",
+      credentials: "include",
       headers: { "X-Telegram-Init-Data": tg.initData },
       body: form
     });
@@ -1085,7 +1110,7 @@ function adsRenderCampaigns() {
     const title = document.createElement("h4");
     title.textContent = campaign.campaign_name || "Unnamed campaign";
     const details = document.createElement("p");
-    details.textContent = campaign.ad_format + " • " + campaign.status + " • " +
+    details.textContent = campaign.ad_format + " • " + (campaign.placement || "lobby") + " • " + campaign.status + " • " +
       (campaign.provider_id ? (adsProviders.find(p => p.id === campaign.provider_id)?.provider_name || "Provider assigned") : "No provider");
     const edit = document.createElement("button");
     edit.className = "play";
@@ -1113,6 +1138,12 @@ function adsResetProvider() {
   document.getElementById("ad-provider-name").value = "";
   document.getElementById("ad-provider-key").value = "";
   document.getElementById("ad-provider-type").value = "direct";
+  document.getElementById("ad-provider-adapter").value = "none";
+  document.getElementById("ad-adapter-sdk-url").value = "";
+  document.getElementById("ad-adapter-zone-id").value = "";
+  document.getElementById("ad-adapter-sdk-function").value = "";
+  document.getElementById("ad-adapter-rewarded-method").value = "";
+  document.getElementById("ad-adapter-interstitial-method").value = "";
   document.getElementById("ad-provider-active").checked = true;
 }
 
@@ -1123,6 +1154,13 @@ function adsEditProvider(id) {
   document.getElementById("ad-provider-name").value = p.provider_name || "";
   document.getElementById("ad-provider-key").value = p.provider_key || "";
   document.getElementById("ad-provider-type").value = p.integration_type || "direct";
+  const config = p.adapter_config || {};
+  document.getElementById("ad-provider-adapter").value = config.adapter_id || "none";
+  document.getElementById("ad-adapter-sdk-url").value = config.sdk_url || "";
+  document.getElementById("ad-adapter-zone-id").value = config.zone_id || "";
+  document.getElementById("ad-adapter-sdk-function").value = config.sdk_function || "";
+  document.getElementById("ad-adapter-rewarded-method").value = config.rewarded_method || "";
+  document.getElementById("ad-adapter-interstitial-method").value = config.interstitial_method || "";
   document.getElementById("ad-provider-active").checked = !!p.active;
   document.getElementById("ad-provider-name").scrollIntoView({ behavior: "smooth", block: "center" });
 }
@@ -1133,7 +1171,15 @@ async function adsSaveProvider() {
     provider_name: document.getElementById("ad-provider-name").value.trim(),
     provider_key: document.getElementById("ad-provider-key").value.trim(),
     integration_type: document.getElementById("ad-provider-type").value,
-    active: document.getElementById("ad-provider-active").checked
+    active: document.getElementById("ad-provider-active").checked,
+    adapter_config: {
+      adapter_id: document.getElementById("ad-provider-adapter").value,
+      sdk_url: document.getElementById("ad-adapter-sdk-url").value.trim(),
+      zone_id: document.getElementById("ad-adapter-zone-id").value.trim(),
+      sdk_function: document.getElementById("ad-adapter-sdk-function").value.trim(),
+      rewarded_method: document.getElementById("ad-adapter-rewarded-method").value.trim(),
+      interstitial_method: document.getElementById("ad-adapter-interstitial-method").value.trim()
+    }
   };
   const id = document.getElementById("ad-provider-id").value;
   if (id) payload.id = id;
@@ -1161,6 +1207,7 @@ function adsResetCampaign() {
   document.getElementById("ad-campaign-form-title").textContent = "Create Campaign";
   document.getElementById("ad-campaign-name").value = "";
   document.getElementById("ad-format").value = "banner";
+  document.getElementById("ad-placement").value = "lobby";
   document.getElementById("ad-campaign-status").value = "draft";
   document.getElementById("ad-campaign-provider").value = "";
   document.getElementById("ad-asset-path").value = "";
@@ -1187,6 +1234,7 @@ function adsEditCampaign(id) {
   document.getElementById("ad-campaign-form-title").textContent = "Edit Campaign";
   document.getElementById("ad-campaign-name").value = c.campaign_name || "";
   document.getElementById("ad-format").value = c.ad_format || "banner";
+  document.getElementById("ad-placement").value = c.placement || "lobby";
   document.getElementById("ad-campaign-status").value = c.status || "draft";
   document.getElementById("ad-campaign-provider").value = c.provider_id || "";
   document.getElementById("ad-asset-path").value = c.asset_path || "";
@@ -1213,6 +1261,7 @@ async function adsSaveCampaign() {
     action: "admin_save_campaign",
     campaign_name: document.getElementById("ad-campaign-name").value.trim(),
     ad_format: document.getElementById("ad-format").value,
+    placement: document.getElementById("ad-placement").value,
     status: document.getElementById("ad-campaign-status").value,
     provider_id: document.getElementById("ad-campaign-provider").value || null,
     asset_path: document.getElementById("ad-asset-path").value.trim() || null,
@@ -1250,6 +1299,7 @@ async function adsChangeCampaignStatus(id, status) {
     id: c.id,
     campaign_name: c.campaign_name,
     ad_format: c.ad_format,
+    placement: c.placement || "lobby",
     status,
     provider_id: c.provider_id,
     asset_path: c.asset_path,
