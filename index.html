@@ -208,6 +208,43 @@ button {
   animation: bannerPulse 5s ease-in-out infinite;
 }
 
+/* Additional lobby campaign banners */
+.rbo-campaign-banners {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  box-sizing: border-box;
+}
+.rbo-campaign-card {
+  overflow: hidden;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.rbo-campaign-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+.rbo-campaign-card a {
+  color: inherit;
+  text-decoration: none;
+}
+.rbo-campaign-cta {
+  display: inline-block;
+  margin: 8px;
+  padding: 9px 18px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.rbo-campaign-cta.small { padding: 6px 12px; font-size: 11px; }
+.rbo-campaign-cta.large { padding: 11px 22px; font-size: 15px; }
+
 /* Close the gap below the banner */
 .content {
   max-width: 850px;
@@ -631,6 +668,10 @@ body {
   <div class="rbo-banner">
     <img src="rbo-banner-1.png" alt="RBO GAMING Banner">
   </div>
+<div id="rbo-campaign-banners"
+     class="rbo-campaign-banners"
+     aria-label="Advertising campaigns"
+     hidden></div>
 
 </div>
 
@@ -1519,6 +1560,87 @@ function adminInitAccordion() {
   });
 }
 
+
+async function loadLobbyCampaignBanners() {
+  const container = document.getElementById("rbo-campaign-banners");
+  if (!container || !window.Telegram?.WebApp?.initData) return;
+
+  try {
+    const data = await adsRequest({ action: "public_lobby_campaigns" });
+    const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
+    const banners = campaigns.filter(c =>
+      String(c.ad_format || "").toLowerCase() === "banner" &&
+      typeof c.media_url === "string" &&
+      /^https?:\/\//i.test(c.media_url)
+    );
+
+    const fragment = document.createDocumentFragment();
+
+    banners.forEach(campaign => {
+      const card = document.createElement("div");
+      card.className = "rbo-campaign-card";
+
+      const image = document.createElement("img");
+      image.src = campaign.media_url;
+      image.alt = campaign.campaign_name || "Advertisement";
+      image.loading = "lazy";
+
+      let destination = null;
+      try {
+        if (campaign.destination_url) {
+          const url = new URL(campaign.destination_url);
+          if (url.protocol === "https:" || url.protocol === "http:") {
+            destination = url.href;
+          }
+        }
+      } catch (_) {}
+
+      if (destination) {
+        const link = document.createElement("a");
+        link.href = destination;
+        link.target = "_blank";
+        link.rel = "noopener noreferrer";
+        link.appendChild(image);
+        card.appendChild(link);
+      } else {
+        card.appendChild(image);
+      }
+
+      image.addEventListener("error", () => card.remove(), { once: true });
+
+      if (destination) {
+        const button = document.createElement("a");
+        button.className = "rbo-campaign-cta";
+        const size = String(campaign.cta_size || "").toLowerCase();
+        if (size === "small" || size === "large") {
+          button.classList.add(size);
+        }
+        button.href = destination;
+        button.target = "_blank";
+        button.rel = "noopener noreferrer";
+        button.textContent = campaign.call_to_action || "Learn More";
+
+        if (campaign.cta_background) {
+          button.style.backgroundColor = campaign.cta_background;
+        }
+        if (campaign.cta_text_color) {
+          button.style.color = campaign.cta_text_color;
+        }
+        card.appendChild(button);
+      }
+
+      fragment.appendChild(card);
+    });
+
+    container.replaceChildren(fragment);
+    container.hidden = banners.length === 0;
+  } catch (error) {
+    console.warn("Lobby campaigns could not be loaded:", error);
+    container.replaceChildren();
+    container.hidden = true;
+  }
+}
+
 adminInitAccordion();
 adminInit();
 
@@ -1528,6 +1650,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   tg.expand();
   tg.setHeaderColor('#172536');
   tg.setBackgroundColor('#172536');
+  loadLobbyCampaignBanners();
 }
 </script>
 
