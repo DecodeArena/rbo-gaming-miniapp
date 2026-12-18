@@ -210,15 +210,25 @@ button {
 
 /* Additional lobby campaign banners */
 .rbo-campaign-banners {
-  display: grid;
-  grid-template-columns: 1fr;
+  display: flex;
   gap: 10px;
   width: 100%;
   padding: 8px 10px;
   box-sizing: border-box;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.rbo-campaign-banners::-webkit-scrollbar { display: none; }
 .rbo-campaign-card {
+  position: relative;
+  flex: 0 0 100%;
+  min-width: 0;
   overflow: hidden;
+  scroll-snap-align: start;
   border-radius: 10px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -234,18 +244,21 @@ button {
   text-decoration: none;
 }
 .rbo-campaign-cta {
+  position: absolute;
+  z-index: 2;
   display: inline-block;
-  margin: 8px;
+  margin: 0;
   padding: 9px 18px;
   border-radius: 7px;
   font-size: 13px;
   font-weight: 700;
   text-align: center;
+  cursor: pointer;
+  white-space: nowrap;
 }
 .rbo-campaign-cta.small { padding: 6px 12px; font-size: 11px; }
 .rbo-campaign-cta.large { padding: 11px 22px; font-size: 15px; }
 .rbo-campaign-cta.medium { padding: 9px 18px; font-size: 13px; }
-.rbo-campaign-cta { cursor: pointer; }
 .rbo-cta-preview {
   display: flex;
   flex-direction: column;
@@ -1238,6 +1251,12 @@ function adsRenderCampaigns() {
       archive.textContent = "Archive";
       archive.onclick = () => adsArchiveCampaign(campaign.id);
       card.append(toggle, archive);
+    } else {
+      const remove = document.createElement("button");
+      remove.className = "play";
+      remove.textContent = "Delete permanently";
+      remove.onclick = () => adsDeleteCampaign(campaign.id);
+      card.append(remove);
     }
     list.append(card);
   });
@@ -1485,6 +1504,13 @@ async function adsChangeCampaignStatus(id, status) {
     native_title: c.native_title,
     native_body: c.native_body,
     call_to_action: c.call_to_action,
+    cta_visible: c.cta_visible ?? true,
+    cta_size: c.cta_size || "small",
+    cta_position: c.cta_position || "bottom-center",
+    cta_background: c.cta_background || "#385c7b",
+    cta_text_color: c.cta_text_color || "#ffffff",
+    cta_glow_color: c.cta_glow_color || "#527fa5",
+    cta_glow_intensity: Number.isInteger(c.cta_glow_intensity) ? c.cta_glow_intensity : 35,
     provider_ad_unit: c.provider_ad_unit,
     display_order: c.display_order ?? 0,
     starts_at: c.starts_at,
@@ -1507,6 +1533,22 @@ async function adsArchiveCampaign(id) {
     adsStatus("Campaign archived.");
   } catch (e) {
     adsStatus("Could not archive campaign: " + e.message);
+  }
+}
+
+async function adsDeleteCampaign(id) {
+  const campaign = adsCampaigns.find(item => item.id === id);
+  if (!campaign || campaign.status !== "archived") return;
+
+  const name = campaign.campaign_name || "this campaign";
+  if (!window.confirm('Permanently delete "' + name + '"? This cannot be undone.')) return;
+
+  try {
+    await adsRequest({ action: "admin_delete_campaign", id });
+    await adminLoadAds();
+    adsStatus("Campaign permanently deleted.");
+  } catch (e) {
+    adsStatus("Could not delete campaign: " + e.message);
   }
 }
 
@@ -1701,9 +1743,15 @@ async function loadLobbyCampaignBanners() {
   const container = document.getElementById("rbo-campaign-banners");
   if (!container || !window.Telegram?.WebApp?.initData) return;
 
+  if (window.rboCampaignBannerTimer) {
+    clearInterval(window.rboCampaignBannerTimer);
+    window.rboCampaignBannerTimer = null;
+  }
+
   try {
     const data = await adsRequest({ action: "public_lobby_campaigns" });
     const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
+
     const banners = campaigns.filter(c =>
       String(c.ad_format || "").toLowerCase() === "banner" &&
       typeof c.media_url === "string" &&
@@ -1722,6 +1770,7 @@ async function loadLobbyCampaignBanners() {
       image.loading = "lazy";
 
       let destination = null;
+
       try {
         if (campaign.destination_url) {
           const url = new URL(campaign.destination_url);
@@ -1731,13 +1780,14 @@ async function loadLobbyCampaignBanners() {
         }
       } catch (_) {}
 
+      // Image link remains independent of the CTA.
       if (destination) {
-        const link = document.createElement("a");
-        link.href = destination;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.appendChild(image);
-        card.appendChild(link);
+        const imageLink = document.createElement("a");
+        imageLink.href = destination;
+        imageLink.target = "_blank";
+        imageLink.rel = "noopener noreferrer";
+        imageLink.appendChild(image);
+        card.appendChild(imageLink);
       } else {
         card.appendChild(image);
       }
@@ -1754,34 +1804,47 @@ async function loadLobbyCampaignBanners() {
         }
 
         const position = String(campaign.cta_position || "bottom-center").toLowerCase();
-        const top = position.startsWith("top");
-        const alignment = position.endsWith("left") ? "flex-start"
-          : position.endsWith("right") ? "flex-end" : "center";
 
-        card.style.display = "flex";
-        card.style.flexDirection = "column";
+        button.style.top = position.startsWith("top") ? "8px" : "auto";
+        button.style.bottom = position.startsWith("top") ? "auto" : "8px";
+
+        if (position.endsWith("left")) {
+          button.style.left = "8px";
+          button.style.right = "auto";
+          button.style.transform = "none";
+        } else if (position.endsWith("right")) {
+          button.style.right = "8px";
+          button.style.left = "auto";
+          button.style.transform = "none";
+        } else {
+          button.style.left = "50%";
+          button.style.right = "auto";
+          button.style.transform = "translateX(-50%)";
+        }
 
         button.href = destination;
         button.target = "_blank";
         button.rel = "noopener noreferrer";
         button.textContent = campaign.call_to_action || "Learn More";
-        button.style.alignSelf = alignment;
 
         const safeColor = value => /^#[0-9a-f]{6}$/i.test(String(value || ""));
+
         if (safeColor(campaign.cta_background)) {
           button.style.backgroundColor = campaign.cta_background;
         }
+
         if (safeColor(campaign.cta_text_color)) {
           button.style.color = campaign.cta_text_color;
         }
 
         const glow = Math.max(0, Math.min(100, Number(campaign.cta_glow_intensity) || 0));
+
         if (glow > 0 && safeColor(campaign.cta_glow_color)) {
-          button.style.boxShadow = `0 0 ${Math.round(glow * 0.18)}px ${campaign.cta_glow_color}`;
+          button.style.boxShadow =
+            `0 0 ${Math.round(glow * 0.18)}px ${campaign.cta_glow_color}`;
         }
 
-        if (top) card.insertBefore(button, card.firstChild);
-        else card.appendChild(button);
+        card.appendChild(button);
       }
 
       fragment.appendChild(card);
@@ -1789,6 +1852,24 @@ async function loadLobbyCampaignBanners() {
 
     container.replaceChildren(fragment);
     container.hidden = banners.length === 0;
+    container.scrollLeft = 0;
+
+    // Automatic rotation; native scrolling allows finger swiping.
+    if (banners.length > 1) {
+      window.rboCampaignBannerTimer = setInterval(() => {
+        const width = container.clientWidth;
+        if (!width) return;
+
+        const atEnd =
+          container.scrollLeft + width >= container.scrollWidth - 4;
+
+        container.scrollTo({
+          left: atEnd ? 0 : container.scrollLeft + width,
+          behavior: "smooth"
+        });
+      }, 4500);
+    }
+
   } catch (error) {
     console.warn("Lobby campaigns could not be loaded:", error);
     container.replaceChildren();
