@@ -244,6 +244,33 @@ button {
 }
 .rbo-campaign-cta.small { padding: 6px 12px; font-size: 11px; }
 .rbo-campaign-cta.large { padding: 11px 22px; font-size: 15px; }
+.rbo-campaign-cta.medium { padding: 9px 18px; font-size: 13px; }
+.rbo-campaign-cta { cursor: pointer; }
+.rbo-cta-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  min-height: 125px;
+}
+.rbo-cta-preview-image {
+  display: grid;
+  place-items: center;
+  min-height: 75px;
+  border-radius: 7px;
+  background: var(--surface-alt, #213448);
+  color: var(--muted, #aab7c5);
+  font-size: 12px;
+  letter-spacing: 1px;
+}
+.rbo-cta-preview .rbo-campaign-cta {
+  align-self: center;
+  text-decoration: none;
+}
+
 
 /* Close the gap below the banner */
 .content {
@@ -923,7 +950,49 @@ body {
     <textarea id="ad-native-body" rows="3" placeholder="Advertisement description"></textarea>
 
     <label>Call to Action</label>
-    <input id="ad-call-to-action" placeholder="Learn More">
+    <input id="ad-call-to-action" placeholder="Learn More" oninput="adsUpdateCtaPreview()">
+
+    <label>Show CTA Button</label>
+    <select id="ad-cta-visible" onchange="adsUpdateCtaPreview()">
+      <option value="true">Visible</option>
+      <option value="false">Hidden</option>
+    </select>
+
+    <label>CTA Size</label>
+    <select id="ad-cta-size" onchange="adsUpdateCtaPreview()">
+      <option value="small">Small</option>
+      <option value="medium">Medium</option>
+      <option value="large">Large</option>
+    </select>
+
+    <label>CTA Position</label>
+    <select id="ad-cta-position" onchange="adsUpdateCtaPreview()">
+      <option value="top-left">Top — Left</option>
+      <option value="top-center">Top — Centre</option>
+      <option value="top-right">Top — Right</option>
+      <option value="bottom-left">Bottom — Left</option>
+      <option value="bottom-center">Bottom — Centre</option>
+      <option value="bottom-right">Bottom — Right</option>
+    </select>
+
+    <label>CTA Background Colour</label>
+    <input id="ad-cta-background" type="color" value="#385c7b" oninput="adsUpdateCtaPreview()">
+
+    <label>CTA Text Colour</label>
+    <input id="ad-cta-text-color" type="color" value="#ffffff" oninput="adsUpdateCtaPreview()">
+
+    <label>CTA Glow Colour</label>
+    <input id="ad-cta-glow-color" type="color" value="#527fa5" oninput="adsUpdateCtaPreview()">
+
+    <label>CTA Glow Intensity: <span id="ad-cta-glow-value">35</span>%</label>
+    <input id="ad-cta-glow-intensity" type="range" min="0" max="100" value="35"
+      oninput="adsUpdateCtaPreview()">
+
+    <label>Live CTA Preview</label>
+    <div id="ad-cta-preview" class="rbo-cta-preview">
+      <div class="rbo-cta-preview-image">ADVERTISEMENT IMAGE</div>
+      <a class="rbo-campaign-cta">Learn More</a>
+    </div>
 
     <label>Provider Ad Unit</label>
     <input id="ad-provider-unit" placeholder="Provider-specific ad unit ID">
@@ -1238,6 +1307,47 @@ async function adsSaveProvider() {
   }
 }
 
+function adsUpdateCtaPreview() {
+  const get = id => document.getElementById(id);
+  const preview = get("ad-cta-preview");
+  if (!preview) return;
+
+  const visible = get("ad-cta-visible").value === "true";
+  const size = get("ad-cta-size").value;
+  const position = get("ad-cta-position").value;
+  const background = get("ad-cta-background").value;
+  const textColor = get("ad-cta-text-color").value;
+  const glowColor = get("ad-cta-glow-color").value;
+  const intensity = Number(get("ad-cta-glow-intensity").value) || 0;
+  const label = get("ad-call-to-action").value.trim() || "Learn More";
+
+  get("ad-cta-glow-value").textContent = String(intensity);
+
+  const image = preview.querySelector(".rbo-cta-preview-image");
+  const button = preview.querySelector(".rbo-campaign-cta");
+  preview.style.flexDirection = "column";
+  button.textContent = label;
+  button.className = "rbo-campaign-cta";
+  if (["small", "medium", "large"].includes(size)) button.classList.add(size);
+
+  button.style.backgroundColor = background;
+  button.style.color = textColor;
+  button.style.boxShadow = intensity
+    ? `0 0 ${Math.round(intensity * 0.18)}px ${glowColor}`
+    : "none";
+
+  const alignment = position.endsWith("left") ? "flex-start"
+    : position.endsWith("right") ? "flex-end" : "center";
+  button.style.alignSelf = alignment;
+  button.hidden = !visible;
+
+  if (position.startsWith("top")) {
+    preview.insertBefore(button, image);
+  } else {
+    preview.appendChild(button);
+  }
+}
+
 function adsToggleCampaignDates() {
   document.getElementById("ad-starts-at").disabled = document.getElementById("ad-start-indefinite").checked;
   document.getElementById("ad-ends-at").disabled = document.getElementById("ad-end-indefinite").checked;
@@ -1259,6 +1369,13 @@ function adsResetCampaign() {
   document.getElementById("ad-native-title").value = "";
   document.getElementById("ad-native-body").value = "";
   document.getElementById("ad-call-to-action").value = "";
+  document.getElementById("ad-cta-visible").value = "true";
+  document.getElementById("ad-cta-size").value = "small";
+  document.getElementById("ad-cta-position").value = "bottom-center";
+  document.getElementById("ad-cta-background").value = "#385c7b";
+  document.getElementById("ad-cta-text-color").value = "#ffffff";
+  document.getElementById("ad-cta-glow-color").value = "#527fa5";
+  document.getElementById("ad-cta-glow-intensity").value = "35";
   document.getElementById("ad-provider-unit").value = "";
   document.getElementById("ad-display-order").value = "0";
   document.getElementById("ad-starts-at").value = "";
@@ -1266,6 +1383,7 @@ function adsResetCampaign() {
   document.getElementById("ad-start-indefinite").checked = true;
   document.getElementById("ad-end-indefinite").checked = true;
   adsToggleCampaignDates();
+  adsUpdateCtaPreview();
 }
 
 function adsEditCampaign(id) {
@@ -1284,6 +1402,16 @@ function adsEditCampaign(id) {
   document.getElementById("ad-native-title").value = c.native_title || "";
   document.getElementById("ad-native-body").value = c.native_body || "";
   document.getElementById("ad-call-to-action").value = c.call_to_action || "";
+  document.getElementById("ad-cta-visible").value = String(c.cta_visible ?? true);
+  document.getElementById("ad-cta-size").value = c.cta_size || "small";
+  document.getElementById("ad-cta-position").value =
+    c.cta_position === "top" ? "top-center" :
+    c.cta_position === "bottom" ? "bottom-center" :
+    c.cta_position || "bottom-center";
+  document.getElementById("ad-cta-background").value = /^#[0-9a-f]{6}$/i.test(c.cta_background || "") ? c.cta_background : "#385c7b";
+  document.getElementById("ad-cta-text-color").value = /^#[0-9a-f]{6}$/i.test(c.cta_text_color || "") ? c.cta_text_color : "#ffffff";
+  document.getElementById("ad-cta-glow-color").value = /^#[0-9a-f]{6}$/i.test(c.cta_glow_color || "") ? c.cta_glow_color : "#527fa5";
+  document.getElementById("ad-cta-glow-intensity").value = String(c.cta_glow_intensity ?? 35);
   document.getElementById("ad-provider-unit").value = c.provider_ad_unit || "";
   document.getElementById("ad-display-order").value = c.display_order ?? 0;
   document.getElementById("ad-starts-at").value = adsDateInput(c.starts_at);
@@ -1291,6 +1419,7 @@ function adsEditCampaign(id) {
   document.getElementById("ad-start-indefinite").checked = !c.starts_at;
   document.getElementById("ad-end-indefinite").checked = !c.ends_at;
   adsToggleCampaignDates();
+  adsUpdateCtaPreview();
   document.getElementById("ad-media-file").value = "";
   document.getElementById("ad-upload-status").textContent = "Select a new file only if you want to replace the current media.";
   document.getElementById("ad-campaign-name").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -1311,6 +1440,13 @@ async function adsSaveCampaign() {
     native_title: document.getElementById("ad-native-title").value.trim() || null,
     native_body: document.getElementById("ad-native-body").value.trim() || null,
     call_to_action: document.getElementById("ad-call-to-action").value.trim() || null,
+    cta_visible: document.getElementById("ad-cta-visible").value === "true",
+    cta_size: document.getElementById("ad-cta-size").value,
+    cta_position: document.getElementById("ad-cta-position").value,
+    cta_background: document.getElementById("ad-cta-background").value,
+    cta_text_color: document.getElementById("ad-cta-text-color").value,
+    cta_glow_color: document.getElementById("ad-cta-glow-color").value,
+    cta_glow_intensity: Number(document.getElementById("ad-cta-glow-intensity").value),
     provider_ad_unit: document.getElementById("ad-provider-unit").value.trim() || null,
     display_order: number,
     starts_at: document.getElementById("ad-start-indefinite").checked ? null : (document.getElementById("ad-starts-at").value ? new Date(document.getElementById("ad-starts-at").value).toISOString() : null),
@@ -1608,25 +1744,44 @@ async function loadLobbyCampaignBanners() {
 
       image.addEventListener("error", () => card.remove(), { once: true });
 
-      if (destination) {
+      if (destination && campaign.cta_visible !== false) {
         const button = document.createElement("a");
         button.className = "rbo-campaign-cta";
-        const size = String(campaign.cta_size || "").toLowerCase();
-        if (size === "small" || size === "large") {
+
+        const size = String(campaign.cta_size || "small").toLowerCase();
+        if (["small", "medium", "large"].includes(size)) {
           button.classList.add(size);
         }
+
+        const position = String(campaign.cta_position || "bottom-center").toLowerCase();
+        const top = position.startsWith("top");
+        const alignment = position.endsWith("left") ? "flex-start"
+          : position.endsWith("right") ? "flex-end" : "center";
+
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+
         button.href = destination;
         button.target = "_blank";
         button.rel = "noopener noreferrer";
         button.textContent = campaign.call_to_action || "Learn More";
+        button.style.alignSelf = alignment;
 
-        if (campaign.cta_background) {
+        const safeColor = value => /^#[0-9a-f]{6}$/i.test(String(value || ""));
+        if (safeColor(campaign.cta_background)) {
           button.style.backgroundColor = campaign.cta_background;
         }
-        if (campaign.cta_text_color) {
+        if (safeColor(campaign.cta_text_color)) {
           button.style.color = campaign.cta_text_color;
         }
-        card.appendChild(button);
+
+        const glow = Math.max(0, Math.min(100, Number(campaign.cta_glow_intensity) || 0));
+        if (glow > 0 && safeColor(campaign.cta_glow_color)) {
+          button.style.boxShadow = `0 0 ${Math.round(glow * 0.18)}px ${campaign.cta_glow_color}`;
+        }
+
+        if (top) card.insertBefore(button, card.firstChild);
+        else card.appendChild(button);
       }
 
       fragment.appendChild(card);
