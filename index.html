@@ -260,19 +260,24 @@ button {
 .rbo-campaign-cta.large { padding: 11px 22px; font-size: 15px; }
 .rbo-campaign-cta.medium { padding: 9px 18px; font-size: 13px; }
 .rbo-cta-preview {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  height: 125px;
+  min-height: 125px;
   padding: 10px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--surface);
-  min-height: 125px;
+  overflow: hidden;
 }
 .rbo-cta-preview-image {
   display: grid;
   place-items: center;
-  min-height: 75px;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
   border-radius: 7px;
   background: var(--surface-alt, #213448);
   color: var(--muted, #aab7c5);
@@ -280,7 +285,9 @@ button {
   letter-spacing: 1px;
 }
 .rbo-cta-preview .rbo-campaign-cta {
-  align-self: center;
+  position: absolute;
+  z-index: 2;
+  margin: 0;
   text-decoration: none;
 }
 
@@ -1121,7 +1128,9 @@ async function adsRequest(payload) {
   });
   const result = await response.json().catch(() => ({}));
   if (!response.ok || result.ok === false) {
-    throw new Error(result.error || result.message || "Advertising request failed (" + response.status + ")");
+    const message = result.error || result.message || "Advertising request failed (" + response.status + ")";
+    const diagnostic = typeof result.diagnostic === "string" ? result.diagnostic : "";
+    throw new Error(diagnostic ? message + " — " + diagnostic : message);
   }
   return result.data ?? result;
 }
@@ -1342,9 +1351,7 @@ function adsUpdateCtaPreview() {
 
   get("ad-cta-glow-value").textContent = String(intensity);
 
-  const image = preview.querySelector(".rbo-cta-preview-image");
   const button = preview.querySelector(".rbo-campaign-cta");
-  preview.style.flexDirection = "column";
   button.textContent = label;
   button.className = "rbo-campaign-cta";
   if (["small", "medium", "large"].includes(size)) button.classList.add(size);
@@ -1355,16 +1362,24 @@ function adsUpdateCtaPreview() {
     ? `0 0 ${Math.round(intensity * 0.18)}px ${glowColor}`
     : "none";
 
-  const alignment = position.endsWith("left") ? "flex-start"
-    : position.endsWith("right") ? "flex-end" : "center";
-  button.style.alignSelf = alignment;
-  button.hidden = !visible;
+  button.style.top = position.startsWith("top") ? "8px" : "auto";
+  button.style.bottom = position.startsWith("top") ? "auto" : "8px";
 
-  if (position.startsWith("top")) {
-    preview.insertBefore(button, image);
+  if (position.endsWith("left")) {
+    button.style.left = "8px";
+    button.style.right = "auto";
+    button.style.transform = "none";
+  } else if (position.endsWith("right")) {
+    button.style.right = "8px";
+    button.style.left = "auto";
+    button.style.transform = "none";
   } else {
-    preview.appendChild(button);
+    button.style.left = "50%";
+    button.style.right = "auto";
+    button.style.transform = "translateX(-50%)";
   }
+
+  button.hidden = !visible;
 }
 
 function adsToggleCampaignDates() {
