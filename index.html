@@ -173,6 +173,9 @@ button {
 
 .rbo-banner {
   position: relative;
+  flex: 0 0 100%;
+  box-sizing: border-box;
+  scroll-snap-align: start;
   width: 100%;
   margin-top: 5px;
   overflow: hidden;
@@ -712,13 +715,13 @@ body {
     <h2>1v1 GAME LOBBY</h2>
   </div>
 
-  <div class="rbo-banner">
-    <img src="rbo-banner-1.png" alt="RBO GAMING Banner">
+  <div id="rbo-campaign-banners"
+       class="rbo-campaign-banners"
+       aria-label="RBO GAMING and advertising banners">
+    <div class="rbo-banner">
+      <img src="rbo-banner-1.png" alt="RBO GAMING Banner">
+    </div>
   </div>
-<div id="rbo-campaign-banners"
-     class="rbo-campaign-banners"
-     aria-label="Advertising campaigns"
-     hidden></div>
 
 </div>
 
@@ -1865,12 +1868,13 @@ async function loadLobbyCampaignBanners() {
       fragment.appendChild(card);
     });
 
-    container.replaceChildren(fragment);
-    container.hidden = banners.length === 0;
+    container.querySelectorAll(".rbo-campaign-card").forEach(card => card.remove());
+    container.appendChild(fragment);
+    container.hidden = false;
     container.scrollLeft = 0;
 
     // Automatic rotation; native scrolling allows finger swiping.
-    if (banners.length > 1) {
+    if (banners.length > 0) {
       window.rboCampaignBannerTimer = setInterval(() => {
         const width = container.clientWidth;
         if (!width) return;
@@ -1887,8 +1891,7 @@ async function loadLobbyCampaignBanners() {
 
   } catch (error) {
     console.warn("Lobby campaigns could not be loaded:", error);
-    container.replaceChildren();
-    container.hidden = true;
+    // Preserve the original RBO banner if campaign loading fails.
   }
 }
 
