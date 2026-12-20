@@ -214,6 +214,9 @@ button {
 /* Additional lobby campaign banners */
 .rbo-campaign-banners {
   display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   padding: 8px 10px;
@@ -226,6 +229,15 @@ button {
   scrollbar-width: none;
 }
 .rbo-campaign-banners::-webkit-scrollbar { display: none; }
+.rbo-campaign-banners > .rbo-banner,
+.rbo-campaign-banners > .rbo-campaign-card {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
 .rbo-campaign-card {
   position: relative;
   flex: 0 0 100%;
