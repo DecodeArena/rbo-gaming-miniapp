@@ -216,9 +216,10 @@ button {
   display: flex;
   flex-direction: row;
   flex-wrap: nowrap;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 10px;
   width: 100%;
+  aspect-ratio: 3 / 2;
   padding: 8px 10px;
   box-sizing: border-box;
   overflow-x: auto;
@@ -229,8 +230,31 @@ button {
   scrollbar-width: none;
 }
 .rbo-campaign-banners::-webkit-scrollbar { display: none; }
+
 .rbo-campaign-banners > .rbo-banner,
 .rbo-campaign-banners > .rbo-campaign-card {
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  max-width: 100%;
+  height: 100%;
+  aspect-ratio: 3 / 2;
+  box-sizing: border-box;
+}
+
+.rbo-banner {
+  margin-top: 0;
+}
+
+.rbo-banner img,
+.rbo-campaign-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.rbo-campaign-card {
   flex: 0 0 100%;
   width: 100%;
   min-width: 100%;
@@ -251,7 +275,7 @@ button {
 .rbo-campaign-card img {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   object-fit: contain;
 }
 .rbo-campaign-card a {
@@ -1880,22 +1904,52 @@ async function loadLobbyCampaignBanners() {
       fragment.appendChild(card);
     });
 
-    container.querySelectorAll(".rbo-campaign-card").forEach(card => card.remove());
+    container.querySelectorAll(
+      ".rbo-campaign-card, [data-loop-clone='true']"
+    ).forEach(slide => slide.remove());
+
     container.appendChild(fragment);
+
+    const firstSlide = container.querySelector(":scope > .rbo-banner");
+    if (firstSlide && banners.length > 0) {
+      const loopClone = firstSlide.cloneNode(true);
+      loopClone.dataset.loopClone = "true";
+      loopClone.setAttribute("aria-hidden", "true");
+      container.appendChild(loopClone);
+    }
+
     container.hidden = false;
     container.scrollLeft = 0;
 
-    // Automatic rotation; native scrolling allows finger swiping.
+    // Automatic rotation always advances left.
     if (banners.length > 0) {
       window.rboCampaignBannerTimer = setInterval(() => {
-        const width = container.clientWidth;
-        if (!width) return;
+        const slides = Array.from(container.children);
+        if (slides.length < 2) return;
 
-        const atEnd =
-          container.scrollLeft + width >= container.scrollWidth - 4;
+        const firstOffset = slides[0].offsetLeft;
+        let currentIndex = 0;
 
+        for (let i = 1; i < slides.length; i++) {
+          const currentDistance = Math.abs(
+            slides[currentIndex].offsetLeft - firstOffset - container.scrollLeft
+          );
+          const nextDistance = Math.abs(
+            slides[i].offsetLeft - firstOffset - container.scrollLeft
+          );
+          if (nextDistance < currentDistance) currentIndex = i;
+        }
+
+        // The final slide duplicates the RBO banner.
+        // Reset invisibly after reaching it.
+        if (currentIndex === slides.length - 1) {
+          container.scrollLeft = 0;
+          return;
+        }
+
+        const nextSlide = slides[currentIndex + 1];
         container.scrollTo({
-          left: atEnd ? 0 : container.scrollLeft + width,
+          left: nextSlide.offsetLeft - firstOffset,
           behavior: "smooth"
         });
       }, 4500);
