@@ -936,7 +936,6 @@ body {
   <select id="ad-provider-adapter">
     <option value="none">No adapter configured</option>
     <option value="sdk_generic">Generic SDK</option>
-    <option value="monetag_telegram">Monetag — Telegram Mini App</option>
   </select>
   <label>SDK URL</label>
   <input id="ad-adapter-sdk-url" type="url" placeholder="https://provider.example/sdk.js">
@@ -1139,6 +1138,292 @@ function showPage(pageId, button) {
   button.classList.add('active');
 }
 
+
+
+// RBO Provider Bridge — Version 1
+// Standardizes provider requests and lifecycle events.
+// This module never awards Coins.
+const RBOAdProviderV1 = (() => {
+  const adapters = new Map();
+  const formats = ["rewarded", "video", "interstitial", "native"];
+  const events = ["started", "completed", "skipped", "failed"];
+
+  function register(adapter) {
+    if (!adapter || typeof adapter !== "object") {
+      throw new Error("Invalid provider adapter.");
+    }
+
+    const id = typeof adapter.id === "string"
+      ? adapter.id.trim()
+      : "";
+
+    if (!id) throw new Error("Adapter ID is required.");
+    if (typeof adapter.request !== "function") {
+      throw new Error("Adapter must implement request().");
+    }
+    if (adapters.has(id)) {
+      throw new Error("Adapter already registered: " + id);
+    }
+
+    adapters.set(id, adapter);
+    return id;
+  }
+
+  function get(id) {
+    return adapters.get(String(id || "")) || null;
+  }
+
+  function emit(callback, event, context) {
+    if (!events.includes(event)) {
+      throw new Error("Unsupported provider event: " + event);
+    }
+
+    if (typeof callback === "function") {
+      callback({ type: event, ...context });
+    }
+  }
+
+  async function request(id, options = {}) {
+    options = options && typeof options === "object" ? options : {};
+
+    const adapter = get(id);
+    if (!adapter) throw new Error("Provider adapter not found: " + id);
+
+    const format = options.format;
+    if (!formats.includes(format)) {
+      throw new Error("Unsupported advertisement format: " + format);
+    }
+
+    const config = options.config &&
+      typeof options.config === "object" &&
+      !Array.isArray(options.config)
+        ? options.config
+        : {};
+
+    const context = { providerId: id, format };
+
+    try {
+      if (typeof adapter.initialize === "function") {
+        await adapter.initialize(config);
+      }
+
+      return await adapter.request({
+        format,
+        config,
+        data: options.data ?? {},
+        emit: (event, details = {}) => {
+          emit(options.onEvent, event, { ...context, details });
+        }
+      });
+    } catch (error) {
+      emit(options.onEvent, "failed", {
+        ...context,
+        error: error instanceof Error ? error.message : String(error)
+      });
+      throw error;
+    }
+  }
+
+  return Object.freeze({
+    version: "1.0.0",
+    supportedFormats: Object.freeze([...formats]),
+    register,
+    get,
+    request
+  });
+})();
+
+
+// RBO Generic SDK Adapter — V1
+// Compatible providers must implement the RBO SDK request contract.
+const rboProviderSdkLoads = new Map();
+
+function rboLoadProviderSdk(url) {
+  if (typeof url !== "string" || !/^https:\/\//i.test(url)) {
+    return Promise.reject(new Error("A valid HTTPS SDK URL is required."));
+  }
+
+  if (rboProviderSdkLoads.has(url)) {
+    return rboProviderSdkLoads.get(url);
+  }
+
+  const promise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = url;
+    script.async = true;
+
+    script.onload = () => resolve();
+    script.onerror = () => {
+      rboProviderSdkLoads.delete(url);
+      reject(new Error("Provider SDK failed to load."));
+    };
+
+    document.head.appendChild(script);
+  });
+
+  rboProviderSdkLoads.set(url, promise);
+  return promise;
+}
+
+function rboResolveSdkFunction(path) {
+  if (
+    typeof path !== "string" ||
+    !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(path)
+  ) {
+    throw new Error("Invalid SDK function path.");
+  }
+
+  const parts = path.split(".");
+  let owner = window;
+  let value = window;
+
+  for (const part of parts) {
+    owner = value;
+    value = value?.[part];
+
+    if (value == null) {
+      throw new Error("Configured SDK function was not found: " + path);
+    }
+  }
+
+  return { owner, value };
+}
+
+function rboRegisterGenericSdkAdapter(provider) {
+  if (!provider || !provider.id) {
+    throw new Error("Advertising provider is missing.");
+  }
+
+  const config = provider.adapter_config || {};
+
+  if (config.adapter_id !== "sdk_generic") {
+    throw new Error("Provider does not use the generic SDK adapter.");
+  }
+
+  const existing = RBOAdProviderV1.get(provider.id);
+  if (existing) return existing;
+
+  if (!config.sdk_url || !config.sdk_function) {
+    throw new Error("Provider SDK configuration is incomplete.");
+  }
+
+  RBOAdProviderV1.register({
+    id: provider.id,
+
+    async initialize(adapterConfig) {
+      await rboLoadProviderSdk(adapterConfig.sdk_url);
+    },
+
+    async request({ format, config: adapterConfig, data, emit }) {
+      if (!["rewarded", "video"].includes(format)) {
+        throw new Error("Generic SDK adapter currently supports rewarded and video ads only.");
+      }
+
+      if (
+        typeof data.tracking_token !== "string" ||
+        !data.tracking_token ||
+        typeof data.callback_url !== "string" ||
+        !/^https:\/\//i.test(data.callback_url) ||
+        data.callback_event !== "video_complete"
+      ) {
+        throw new Error("Valid server-issued reward tracking information is required.");
+      }
+
+      const resolved = rboResolveSdkFunction(adapterConfig.sdk_function);
+      const target = resolved.value;
+
+      const methodName = adapterConfig.rewarded_method;
+
+      if (
+        typeof methodName !== "string" ||
+        !/^[A-Za-z_$][\w$]*$/.test(methodName)
+      ) {
+        throw new Error("Invalid configured rewarded method.");
+      }
+
+      const method = target?.[methodName];
+
+      if (typeof method !== "function") {
+        throw new Error("Configured provider rewarded method is unavailable.");
+      }
+
+      // The provider SDK receives the server-issued token.
+      // It must report completion to the backend using its
+      // server-side authenticated callback integration.
+      return await method.call(target, {
+        zoneId: adapterConfig.zone_id || "",
+        adUnit: data.provider_ad_unit || "",
+        trackingToken: data.tracking_token,
+        callbackUrl: data.callback_url,
+        callbackEvent: data.callback_event,
+
+        onStarted(details) {
+          emit("started", details || {});
+        },
+
+        onCompleted(details) {
+          // Informational SDK event only. Never awards Coins.
+          emit("completed", details || {});
+        },
+
+        onSkipped(details) {
+          emit("skipped", details || {});
+        },
+
+        onError(error) {
+          emit("failed", {
+            message: error instanceof Error
+              ? error.message
+              : String(error)
+          });
+        }
+      });
+    }
+  });
+
+  return RBOAdProviderV1.get(provider.id);
+}
+
+// Obtain a fresh server-issued token before each rewarded request.
+async function rboRequestRewardedCampaign(campaign, onEvent) {
+  if (!campaign || !["rewarded", "video"].includes(campaign.ad_format)) {
+    throw new Error("Campaign is not a supported rewarded format.");
+  }
+
+  const provider = campaign.provider;
+
+  if (!provider || !provider.id) {
+    throw new Error("Campaign provider configuration is unavailable.");
+  }
+
+  const adapter = rboRegisterGenericSdkAdapter(provider);
+
+  const tokenData = await adsRequest({
+    action: "create_ad_token",
+    campaign_id: campaign.id
+  });
+
+  if (
+    typeof tokenData.tracking_token !== "string" ||
+    !tokenData.tracking_token ||
+    typeof tokenData.callback_url !== "string" ||
+    tokenData.callback_event !== "video_complete"
+  ) {
+    throw new Error("Backend returned incomplete reward tracking information.");
+  }
+
+  return RBOAdProviderV1.request(provider.id, {
+    format: campaign.ad_format,
+    config: provider.adapter_config,
+    data: {
+      tracking_token: tokenData.tracking_token,
+      callback_url: tokenData.callback_url,
+      callback_event: tokenData.callback_event,
+      provider_ad_unit: campaign.provider_ad_unit || ""
+    },
+    onEvent
+  });
+}
 
 const RBO_ADMIN_ID = "8617242208";
 const RBO_ADMIN_API = "https://aicercmvgujjhoojcxrd.supabase.co/functions/v1/admin-games";
@@ -1343,6 +1628,11 @@ function adsEditProvider(id) {
 }
 
 async function adsSaveProvider() {
+  const id = document.getElementById("ad-provider-id").value;
+  const existingProvider = id
+    ? adsProviders.find(provider => provider.id === id)
+    : null;
+
   const payload = {
     action: "admin_save_provider",
     provider_name: document.getElementById("ad-provider-name").value.trim(),
@@ -1350,6 +1640,11 @@ async function adsSaveProvider() {
     integration_type: document.getElementById("ad-provider-type").value,
     active: document.getElementById("ad-provider-active").checked,
     adapter_config: {
+      ...(existingProvider?.adapter_config &&
+      typeof existingProvider.adapter_config === "object" &&
+      !Array.isArray(existingProvider.adapter_config)
+        ? existingProvider.adapter_config
+        : {}),
       adapter_id: document.getElementById("ad-provider-adapter").value,
       sdk_url: document.getElementById("ad-adapter-sdk-url").value.trim(),
       zone_id: document.getElementById("ad-adapter-zone-id").value.trim(),
@@ -1358,7 +1653,6 @@ async function adsSaveProvider() {
       interstitial_method: document.getElementById("ad-adapter-interstitial-method").value.trim()
     }
   };
-  const id = document.getElementById("ad-provider-id").value;
   if (id) payload.id = id;
   if (!payload.provider_name || !payload.provider_key) {
     adsStatus("Enter a provider name and unique provider key.");
@@ -1807,7 +2101,7 @@ async function loadLobbyCampaignBanners() {
     const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
 
     const banners = campaigns.filter(c =>
-      String(c.ad_format || "").toLowerCase() === "banner" &&
+      ["banner", "native"].includes(String(c.ad_format || "").toLowerCase()) &&
       typeof c.media_url === "string" &&
       /^https?:\/\//i.test(c.media_url)
     );
