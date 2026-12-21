@@ -711,6 +711,96 @@ body {
 .admin-module-status { color:var(--muted); font-size:13px; }
 .admin-analytics { margin:0; }
 
+
+/* RBO TIC-TAC-TOE */
+#rbo-ttt-screen {
+  position: fixed; inset: 0; z-index: 99999;
+  display: none; overflow-y: auto;
+  background: radial-gradient(circle at 50% 0%, #29445e, #101d2b 65%);
+  color: #edf4fb; padding: 22px 16px 30px;
+  box-sizing: border-box; font-family: inherit;
+}
+#rbo-ttt-screen * { box-sizing: border-box; }
+.ttt-wrap { width: 100%; max-width: 470px; margin: 0 auto; }
+.ttt-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.ttt-back, .ttt-action {
+  border:1px solid #49647d; background:#20364b; color:#eaf3fc;
+  border-radius:12px; padding:11px 15px; font-weight:700;
+}
+.ttt-brand { color:#9eb8d0; font-size:11px; letter-spacing:2px; font-weight:800; }
+.ttt-heading { text-align:center; margin:25px 0 20px; }
+.ttt-heading h2 { margin:0; font-size:29px; letter-spacing:1px; }
+.ttt-heading p { color:#a9bdcf; font-size:13px; margin:7px 0 0; }
+.ttt-players { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ttt-player {
+  background:linear-gradient(145deg,#263e54,#1b2d40);
+  border:1px solid #3b5872; border-radius:16px; padding:13px;
+  text-align:center; transition:border-color .2s, transform .2s;
+}
+.ttt-player.active { border-color:#91bce1; transform:translateY(-2px); }
+.ttt-avatar { font-size:27px; font-weight:900; margin-bottom:5px; }
+.ttt-player:first-child .ttt-avatar { color:#72c7ed; }
+.ttt-player:last-child .ttt-avatar { color:#e7b77a; }
+.ttt-player strong { display:block; font-size:13px; }
+.ttt-player small { color:#9fb3c6; font-size:11px; }
+.ttt-status {
+  margin:18px 0 14px; padding:13px; text-align:center;
+  background:#1b2d40; border:1px solid #354f68;
+  border-radius:13px; color:#dceafa; font-weight:700; font-size:14px;
+}
+.ttt-board {
+  display:grid; grid-template-columns:repeat(3,1fr); gap:9px;
+  width:min(100%,390px); margin:0 auto;
+}
+.ttt-cell {
+  aspect-ratio:1; border:1px solid #3e5c77; border-radius:17px;
+  background:linear-gradient(145deg,#263e54,#1a2b3d);
+  color:#edf5ff; font-size:clamp(43px,13vw,66px); font-weight:900;
+  display:grid; place-items:center; padding:0;
+  transition:background .15s, transform .15s;
+}
+.ttt-cell:active { transform:scale(.96); }
+.ttt-cell:disabled { opacity:1; }
+.ttt-cell.x { color:#72c7ed; text-shadow:0 0 18px #398bbd55; }
+.ttt-cell.o { color:#e7b77a; text-shadow:0 0 18px #d69a4b55; }
+.ttt-cell.winner { background:#355b76; border-color:#b4d9f4; animation:tttPulse .7s ease-in-out infinite alternate; }
+@keyframes tttPulse { from { box-shadow:0 0 0 #83c8f000; } to { box-shadow:0 0 20px #83c8f077; } }
+.ttt-score { display:flex; justify-content:center; gap:22px; color:#a9bdcf; font-size:12px; margin:17px 0; }
+.ttt-controls { display:flex; justify-content:center; gap:10px; margin-top:17px; }
+.ttt-action.primary { background:#426887; border-color:#648eaf; }
+.ttt-note { text-align:center; color:#91a8bd; font-size:11px; line-height:1.5; margin:19px auto 0; max-width:330px; }
+@media(max-height:650px) {
+  #rbo-ttt-screen { padding-top:12px; }
+  .ttt-heading { margin:14px 0; }
+  .ttt-cell { font-size:48px; }
+}
+
+
+/* RBO TTT PRACTICE AND ONLINE MODES */
+.ttt-mode-select { margin:22px 0; }
+.ttt-mode-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.ttt-mode-card {
+  background:linear-gradient(145deg,#263e54,#1b2d40);
+  border:1px solid #49647d; border-radius:16px;
+  padding:18px 12px; color:#edf4fb; text-align:center;
+}
+.ttt-mode-card strong { display:block; margin:8px 0 5px; }
+.ttt-mode-card small { color:#a9bdcf; line-height:1.4; }
+.ttt-mode-card:active { transform:scale(.98); }
+.ttt-mode-icon { font-size:28px; }
+.ttt-difficulty { margin:16px 0; text-align:center; }
+.ttt-difficulty label { display:block; color:#a9bdcf; font-size:12px; margin-bottom:8px; }
+.ttt-difficulty select {
+  background:#20364b; color:#edf4fb; border:1px solid #49647d;
+  border-radius:10px; padding:11px 14px; width:100%; max-width:260px;
+}
+.ttt-vs { align-self:center; color:#a9bdcf; font-weight:900; font-size:12px; }
+.ttt-online-message {
+  display:none; margin-top:16px; padding:14px; text-align:center;
+  background:#1b2d40; border:1px solid #49647d; border-radius:12px;
+  color:#dceafa; font-size:13px; line-height:1.5;
+}
+
 </style>
 </head>
 
@@ -2041,6 +2131,10 @@ async function adminSaveGame() {
 }
 
 function openGame(gameName) {
+  if (gameName === 'Tic-Tac-Toe') {
+    if (window.openTicTacToe) window.openTicTacToe();
+    return;
+  }
   alert(gameName + ' game interface will be added in Stage 2.');
 }
 
@@ -2301,6 +2395,311 @@ if (window.Telegram && window.Telegram.WebApp) {
   loadLobbyCampaignBanners();
 }
 </script>
+
+
+
+<div id="rbo-ttt-screen" role="dialog" aria-modal="true" aria-label="Tic-Tac-Toe game">
+  <div class="ttt-wrap">
+    <div class="ttt-top">
+      <button class="ttt-back" onclick="closeTicTacToe()">← Back</button>
+      <span class="ttt-brand">RBO GAMING</span>
+    </div>
+
+    <div class="ttt-heading">
+      <h2>TIC-TAC-TOE</h2>
+      <p>Play. Practice. Become unstoppable.</p>
+    </div>
+
+    <div id="ttt-mode-select" class="ttt-mode-select">
+      <div class="ttt-mode-grid">
+        <button class="ttt-mode-card" onclick="startTttPractice()">
+          <span class="ttt-mode-icon">🤖</span>
+          <strong>Practice vs RBO AI</strong>
+          <small>Play anytime against the computer.</small>
+        </button>
+        <button class="ttt-mode-card" onclick="showTttOnline()">
+          <span class="ttt-mode-icon">⚔️</span>
+          <strong>Online 1v1</strong>
+          <small>Compete against another RBO player.</small>
+        </button>
+      </div>
+      <div class="ttt-difficulty">
+        <label for="ttt-level">PRACTICE DIFFICULTY</label>
+        <select id="ttt-level">
+          <option value="easy">Easy</option>
+          <option value="medium" selected>Medium</option>
+          <option value="hard">Hard</option>
+        </select>
+      </div>
+      <div id="ttt-online-message" class="ttt-online-message">
+        Online matchmaking is coming soon. Practice against RBO AI is available now.
+      </div>
+    </div>
+
+    <div id="ttt-game-area" style="display:none">
+      <div class="ttt-players">
+        <div class="ttt-player active" id="ttt-player-x">
+          <div class="ttt-avatar">✕</div>
+          <strong>YOU</strong><small>PLAYER 1</small>
+        </div>
+        <div class="ttt-player" id="ttt-player-o">
+          <div class="ttt-avatar">◯</div>
+          <strong>RBO AI</strong><small id="ttt-ai-level">MEDIUM</small>
+        </div>
+      </div>
+
+      <div class="ttt-status" id="ttt-status" aria-live="polite">Your turn — X</div>
+
+      <div class="ttt-board" id="ttt-board">
+        <button class="ttt-cell" aria-label="Top left" onclick="tttMove(0)"></button>
+        <button class="ttt-cell" aria-label="Top middle" onclick="tttMove(1)"></button>
+        <button class="ttt-cell" aria-label="Top right" onclick="tttMove(2)"></button>
+        <button class="ttt-cell" aria-label="Middle left" onclick="tttMove(3)"></button>
+        <button class="ttt-cell" aria-label="Center" onclick="tttMove(4)"></button>
+        <button class="ttt-cell" aria-label="Middle right" onclick="tttMove(5)"></button>
+        <button class="ttt-cell" aria-label="Bottom left" onclick="tttMove(6)"></button>
+        <button class="ttt-cell" aria-label="Bottom middle" onclick="tttMove(7)"></button>
+        <button class="ttt-cell" aria-label="Bottom right" onclick="tttMove(8)"></button>
+      </div>
+
+      <div class="ttt-score">
+        <span id="ttt-moves">Moves: 0</span>
+        <span id="ttt-round">Practice match</span>
+      </div>
+
+      <div class="ttt-controls">
+        <button class="ttt-action primary" onclick="resetTicTacToe()">↻ Rematch</button>
+        <button class="ttt-action" onclick="backToTttModes()">Change mode</button>
+      </div>
+      <p class="ttt-note">PRACTICE MODE<br>No Coins are awarded in AI practice.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+/* RBO_TTT_AI_V1 */
+(() => {
+  const wins = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  let board = Array(9).fill("");
+  let turn = "X";
+  let finished = false;
+  let moves = 0;
+  let round = 1;
+  let mode = "practice";
+  let aiTimer = null;
+
+  const el = id => document.getElementById(id);
+  const cells = () => Array.from(document.querySelectorAll("#ttt-board .ttt-cell"));
+  const level = () => el("ttt-level").value;
+
+  function winningLine(b, symbol) {
+    return wins.find(line => line.every(i => b[i] === symbol));
+  }
+
+  function updateTurn() {
+    el("ttt-player-x").classList.toggle("active", turn === "X");
+    el("ttt-player-o").classList.toggle("active", turn === "O");
+    el("ttt-status").textContent = turn === "X" ? "Your turn — X" : "RBO AI is thinking…";
+    cells().forEach((cell, i) => {
+      cell.disabled = finished || Boolean(board[i]) || turn !== "X";
+    });
+  }
+
+  function finishIfWon(symbol) {
+    const line = winningLine(board, symbol);
+    if (!line) return false;
+
+    finished = true;
+    line.forEach(i => cells()[i].classList.add("winner"));
+    cells().forEach(c => c.disabled = true);
+    el("ttt-status").textContent = symbol === "X" ? "You win! 🎉" : "RBO AI wins! 🤖";
+    return true;
+  }
+
+  function drawMove(index, symbol) {
+    board[index] = symbol;
+    moves++;
+    const cell = cells()[index];
+    cell.textContent = symbol === "X" ? "✕" : "◯";
+    cell.classList.add(symbol.toLowerCase());
+    cell.disabled = true;
+    el("ttt-moves").textContent = "Moves: " + moves;
+  }
+
+  function nextRound() {
+    finished = true;
+    cells().forEach(c => c.disabled = true);
+    el("ttt-status").textContent = "Board full — starting another round…";
+    setTimeout(() => {
+      if (el("ttt-game-area").style.display === "none") return;
+      round++;
+      board = Array(9).fill("");
+      moves = 0;
+      turn = "X";
+      finished = false;
+      cells().forEach(c => {
+        c.textContent = "";
+        c.className = "ttt-cell";
+      });
+      el("ttt-moves").textContent = "Moves: 0";
+      el("ttt-round").textContent = "Round " + round;
+      updateTurn();
+    }, 900);
+  }
+
+  function emptyMoves(b) {
+    return b.map((v, i) => v ? -1 : i).filter(i => i >= 0);
+  }
+
+  function minimax(b, maximizing, depth) {
+    if (winningLine(b, "O")) return 10 - depth;
+    if (winningLine(b, "X")) return depth - 10;
+    const available = emptyMoves(b);
+    if (!available.length) return 0;
+
+    if (maximizing) {
+      let best = -Infinity;
+      for (const i of available) {
+        b[i] = "O";
+        best = Math.max(best, minimax(b, false, depth + 1));
+        b[i] = "";
+      }
+      return best;
+    }
+
+    let best = Infinity;
+    for (const i of available) {
+      b[i] = "X";
+      best = Math.min(best, minimax(b, true, depth + 1));
+      b[i] = "";
+    }
+    return best;
+  }
+
+  function chooseAiMove() {
+    const available = emptyMoves(board);
+    if (!available.length) return -1;
+
+    if (level() === "easy") {
+      return available[Math.floor(Math.random() * available.length)];
+    }
+
+    if (level() === "medium") {
+      for (const symbol of ["O", "X"]) {
+        for (const i of available) {
+          board[i] = symbol;
+          const winsNow = Boolean(winningLine(board, symbol));
+          board[i] = "";
+          if (winsNow) return i;
+        }
+      }
+      if (available.includes(4)) return 4;
+      return available[Math.floor(Math.random() * available.length)];
+    }
+
+    let best = -Infinity;
+    let choice = available[0];
+    for (const i of available) {
+      board[i] = "O";
+      const score = minimax(board, false, 0);
+      board[i] = "";
+      if (score > best) {
+        best = score;
+        choice = i;
+      }
+    }
+    return choice;
+  }
+
+  function aiTurn() {
+    if (finished || turn !== "O") return;
+    const move = chooseAiMove();
+    if (move < 0) {
+      nextRound();
+      return;
+    }
+
+    drawMove(move, "O");
+    if (finishIfWon("O")) return;
+
+    if (moves === 9) {
+      nextRound();
+      return;
+    }
+
+    turn = "X";
+    updateTurn();
+  }
+
+  window.openTicTacToe = function() {
+    el("rbo-ttt-screen").style.display = "block";
+    backToTttModes();
+  };
+
+  window.closeTicTacToe = function() {
+    clearTimeout(aiTimer);
+    el("rbo-ttt-screen").style.display = "none";
+  };
+
+  window.showTttOnline = function() {
+    el("ttt-online-message").style.display = "block";
+  };
+
+  window.startTttPractice = function() {
+    mode = "practice";
+    el("ttt-mode-select").style.display = "none";
+    el("ttt-game-area").style.display = "block";
+    el("ttt-ai-level").textContent = level().toUpperCase();
+    resetTicTacToe();
+  };
+
+  window.backToTttModes = function() {
+    clearTimeout(aiTimer);
+    el("ttt-game-area").style.display = "none";
+    el("ttt-mode-select").style.display = "block";
+    el("ttt-online-message").style.display = "none";
+  };
+
+  window.resetTicTacToe = function() {
+    clearTimeout(aiTimer);
+    board = Array(9).fill("");
+    turn = "X";
+    finished = false;
+    moves = 0;
+    round = 1;
+    cells().forEach(c => {
+      c.textContent = "";
+      c.className = "ttt-cell";
+    });
+    el("ttt-moves").textContent = "Moves: 0";
+    el("ttt-round").textContent = "Round 1";
+    el("ttt-ai-level").textContent = level().toUpperCase();
+    updateTurn();
+  };
+
+  window.tttMove = function(index) {
+    if (mode !== "practice" || finished || turn !== "X" || board[index]) return;
+
+    drawMove(index, "X");
+    if (finishIfWon("X")) return;
+
+    if (moves === 9) {
+      nextRound();
+      return;
+    }
+
+    turn = "O";
+    updateTurn();
+    aiTimer = setTimeout(aiTurn, 550);
+  };
+})();
+</script>
+
 
 </body>
 </html>
