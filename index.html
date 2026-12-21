@@ -801,6 +801,162 @@ body {
   color:#dceafa; font-size:13px; line-height:1.5;
 }
 
+
+/* RBO TTT PHONE LAYOUT FIX */
+#rbo-ttt-screen {
+  padding: 12px 14px 16px;
+}
+.ttt-heading {
+  margin: 12px 0;
+}
+.ttt-player {
+  padding: 9px;
+}
+.ttt-status {
+  margin: 10px 0 9px;
+  padding: 10px;
+}
+.ttt-board {
+  width: min(100%, 40vh, 340px);
+  gap: 7px;
+}
+.ttt-cell {
+  border-radius: 14px;
+}
+.ttt-score {
+  margin: 9px 0;
+}
+.ttt-controls {
+  margin-top: 8px;
+}
+.ttt-action {
+  padding: 10px 13px;
+}
+.ttt-note {
+  margin-top: 8px;
+}
+
+
+/* RBO TTT NEON ARCADE EFFECTS */
+#rbo-ttt-screen {
+  background:
+    radial-gradient(ellipse at 15% 20%, #123d5b99, transparent 48%),
+    radial-gradient(ellipse at 85% 65%, #46165e88, transparent 48%),
+    linear-gradient(145deg, #070e1b, #10152b 55%, #090d19);
+}
+#rbo-ttt-screen::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    radial-gradient(circle at 50% 35%, #26cfff0c, transparent 45%),
+    radial-gradient(circle at 50% 90%, #c044ff12, transparent 40%);
+  animation: tttAmbient 5s ease-in-out infinite alternate;
+}
+.ttt-wrap {
+  position: relative;
+  z-index: 1;
+}
+.ttt-brand {
+  color: #63dcff;
+  text-shadow: 0 0 8px #16bfff, 0 0 18px #16bfff88;
+}
+.ttt-heading h2 {
+  color: #b9f3ff;
+  text-shadow: 0 0 8px #00cfff, 0 0 22px #008cff99;
+  letter-spacing: 2px;
+}
+.ttt-heading p {
+  color: #b5c9e7;
+}
+.ttt-player {
+  background: linear-gradient(145deg, #101f36, #17172f);
+  border-color: #31516f;
+  box-shadow: inset 0 0 18px #159dff0b, 0 5px 18px #0005;
+}
+.ttt-player.active {
+  border-color: #42dfff;
+  box-shadow: 0 0 8px #20cfff99, 0 0 22px #168dff55,
+              inset 0 0 18px #20cfff19;
+}
+.ttt-player:first-child .ttt-avatar,
+.ttt-cell.x {
+  color: #43ddff;
+  text-shadow: 0 0 7px #00cfff, 0 0 18px #00aaff,
+               0 0 30px #008cff99;
+}
+.ttt-player:last-child .ttt-avatar,
+.ttt-cell.o {
+  color: #e18aff;
+  text-shadow: 0 0 7px #d34bff, 0 0 18px #b52cff,
+               0 0 30px #a020ff99;
+}
+.ttt-status {
+  background: linear-gradient(100deg, #10233b, #211638);
+  border-color: #42658c;
+  box-shadow: 0 0 13px #248cff22, inset 0 0 15px #9b43ff12;
+}
+.ttt-board {
+  padding: 5px;
+  border-radius: 19px;
+  background: #0a1222aa;
+  box-shadow: 0 0 12px #00bfff22, 0 0 28px #8b36ff1c;
+}
+.ttt-cell {
+  background: linear-gradient(145deg, #14243c, #11172c);
+  border: 1px solid #42678b;
+  box-shadow: inset 0 0 13px #278dff12;
+}
+.ttt-cell:not(:disabled):active {
+  border-color: #55e5ff;
+  box-shadow: 0 0 14px #00cfff88, inset 0 0 15px #00cfff22;
+}
+.ttt-cell.winner {
+  background: linear-gradient(145deg, #164c67, #38205a);
+  border-color: #8defff;
+  box-shadow: 0 0 10px #25dfff, 0 0 24px #8b4dff99,
+              inset 0 0 18px #5beaff44;
+  animation: tttNeonWin .65s ease-in-out infinite alternate;
+}
+.ttt-action {
+  background: linear-gradient(145deg, #172b46, #20203d);
+  border-color: #54749a;
+  box-shadow: 0 0 9px #258dff22;
+}
+.ttt-action.primary {
+  background: linear-gradient(110deg, #075b80, #493078);
+  border-color: #54dfff;
+  box-shadow: 0 0 10px #00bfff77, 0 0 20px #8b3cff44;
+}
+.ttt-back:active, .ttt-action:active {
+  transform: translateY(1px);
+  filter: brightness(1.25);
+}
+.ttt-note {
+  color: #9fb8d7;
+}
+@keyframes tttAmbient {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+@keyframes tttNeonWin {
+  from {
+    box-shadow: 0 0 7px #25dfff88, inset 0 0 10px #5beaff22;
+  }
+  to {
+    box-shadow: 0 0 15px #25dfff, 0 0 28px #a044ff99,
+                inset 0 0 18px #5beaff55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #rbo-ttt-screen::before,
+  .ttt-cell.winner {
+    animation: none !important;
+  }
+}
+
 </style>
 </head>
 
