@@ -1443,6 +1443,7 @@ async function adsRequest(payload) {
   if (!tg?.initData) throw new Error("Open RBO GAMING inside Telegram.");
   const response = await fetch(RBO_ADS_API, {
     method: "POST",
+    cache: "no-store",
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
@@ -1522,8 +1523,10 @@ async function adminLoadAds() {
     adsRenderProviders();
     adsRenderCampaigns();
     adsStatus("Advertising data loaded. " + adsProviders.length + " providers and " + adsCampaigns.length + " campaigns.");
+    return true;
   } catch (e) {
     adsStatus("Advertising connection error: " + e.message);
+    return false;
   }
 }
 
@@ -1627,6 +1630,18 @@ function adsEditProvider(id) {
   document.getElementById("ad-provider-name").scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
+async function refreshAdvertisingViews() {
+  const adminOk = await adminLoadAds();
+  const publicOk = await loadLobbyCampaignBanners({ clearOnError: true });
+
+  if (!adminOk || !publicOk) {
+    throw new Error(
+      "The change was submitted, but one or more advertising views could not refresh. " +
+      "Please use Refresh Advertising Data and try again."
+    );
+  }
+}
+
 async function adsSaveProvider() {
   const id = document.getElementById("ad-provider-id").value;
   const existingProvider = id
@@ -1661,7 +1676,7 @@ async function adsSaveProvider() {
   try {
     await adsRequest(payload);
     adsResetProvider();
-    await adminLoadAds();
+    await refreshAdvertisingViews();
     adsStatus("Provider saved.");
   } catch (e) {
     adsStatus("Provider save failed: " + e.message);
@@ -1828,7 +1843,7 @@ async function adsSaveCampaign() {
   try {
     await adsRequest(payload);
     adsResetCampaign();
-    await adminLoadAds();
+    await refreshAdvertisingViews();
     adsStatus("Campaign saved.");
   } catch (e) {
     adsStatus("Campaign save failed: " + e.message);
@@ -1866,7 +1881,7 @@ async function adsChangeCampaignStatus(id, status) {
   };
   try {
     await adsRequest(payload);
-    await adminLoadAds();
+    await refreshAdvertisingViews();
     adsStatus("Campaign status changed to " + status + ".");
   } catch (e) {
     adsStatus("Could not change campaign status: " + e.message);
@@ -1877,7 +1892,7 @@ async function adsArchiveCampaign(id) {
   if (!window.confirm("Archive this advertising campaign?")) return;
   try {
     await adsRequest({ action: "admin_archive_campaign", id });
-    await adminLoadAds();
+    await refreshAdvertisingViews();
     adsStatus("Campaign archived.");
   } catch (e) {
     adsStatus("Could not archive campaign: " + e.message);
@@ -1893,7 +1908,7 @@ async function adsDeleteCampaign(id) {
 
   try {
     await adsRequest({ action: "admin_delete_campaign", id });
-    await adminLoadAds();
+    await refreshAdvertisingViews();
     adsStatus("Campaign permanently deleted.");
   } catch (e) {
     adsStatus("Could not delete campaign: " + e.message);
@@ -2087,17 +2102,21 @@ function adminInitAccordion() {
 }
 
 
-async function loadLobbyCampaignBanners() {
+async function loadLobbyCampaignBanners(options = {}) {
   const container = document.getElementById("rbo-campaign-banners");
   if (!container || !window.Telegram?.WebApp?.initData) return;
 
-  if (window.rboCampaignBannerTimer) {
-    clearInterval(window.rboCampaignBannerTimer);
-    window.rboCampaignBannerTimer = null;
-  }
+  const requestId = (window.rboCampaignBannerRequestId || 0) + 1;
+  window.rboCampaignBannerRequestId = requestId;
 
   try {
     const data = await adsRequest({ action: "public_lobby_campaigns" });
+    if (requestId !== window.rboCampaignBannerRequestId) return false;
+
+    if (window.rboCampaignBannerTimer) {
+      clearInterval(window.rboCampaignBannerTimer);
+      window.rboCampaignBannerTimer = null;
+    }
     const campaigns = Array.isArray(data.campaigns) ? data.campaigns : [];
 
     const banners = campaigns.filter(c =>
@@ -2249,9 +2268,24 @@ async function loadLobbyCampaignBanners() {
       }, 4500);
     }
 
+    return true;
   } catch (error) {
     console.warn("Lobby campaigns could not be loaded:", error);
-    // Preserve the original RBO banner if campaign loading fails.
+
+    if (requestId === window.rboCampaignBannerRequestId) {
+      if (options.clearOnError === true) {
+        container.querySelectorAll(
+          ".rbo-campaign-card, [data-loop-clone='true']"
+        ).forEach(slide => slide.remove());
+      }
+
+      if (window.rboCampaignBannerTimer) {
+        clearInterval(window.rboCampaignBannerTimer);
+        window.rboCampaignBannerTimer = null;
+      }
+    }
+
+    return false;
   }
 }
 
