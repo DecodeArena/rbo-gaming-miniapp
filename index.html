@@ -152,6 +152,15 @@ button {
   font-size: 9px;
 }
 
+/* Keep Coins and Ranking together in the visible top row. */
+.rbo-top-row {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
+  justify-content: flex-end;
+  background: rgba(20, 12, 45, 0.94);
+}
+
 .rbo-lobby-title {
   position: relative;
   z-index: 1;
@@ -786,6 +795,31 @@ body {
 }
 .ttt-mode-card strong { display:block; margin:8px 0 5px; }
 .ttt-mode-card small { color:#a9bdcf; line-height:1.4; }
+.ttt-mode-card {
+  border-color: #5cecff;
+  box-shadow:
+    0 0 8px rgba(0, 220, 255, .65),
+    0 0 20px rgba(0, 170, 255, .42),
+    inset 0 0 14px rgba(0, 210, 255, .12);
+  animation: tttModeNeonPulse 1.8s ease-in-out infinite;
+}
+@keyframes tttModeNeonPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 8px rgba(0, 220, 255, .55),
+      0 0 18px rgba(0, 170, 255, .35),
+      inset 0 0 12px rgba(0, 210, 255, .10);
+  }
+  50% {
+    box-shadow:
+      0 0 15px rgba(0, 230, 255, .95),
+      0 0 32px rgba(0, 170, 255, .70),
+      inset 0 0 20px rgba(0, 210, 255, .22);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ttt-mode-card { animation: none !important; }
+}
 .ttt-mode-card:active { transform:scale(.98); }
 .ttt-mode-icon { font-size:28px; }
 .ttt-difficulty { margin:16px 0; text-align:center; }
@@ -2604,7 +2638,10 @@ if (window.Telegram && window.Telegram.WebApp) {
         </div>
       </div>
 
-      <div class="ttt-status" id="ttt-status" aria-live="polite">Your turn — X</div>
+      <div class="ttt-status" id="ttt-status" aria-live="polite">
+        <span id="ttt-status-text">Your turn — X</span>
+        <span class="ttt-turn-countdown" id="ttt-turn-countdown">5s</span>
+      </div>
 
       <div class="ttt-board" id="ttt-board">
         <button class="ttt-cell" aria-label="Top left" onclick="tttMove(0)"></button>
@@ -2632,8 +2669,35 @@ if (window.Telegram && window.Telegram.WebApp) {
   </div>
 </div>
 
+<style>
+.ttt-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.ttt-turn-countdown {
+  flex: 0 0 auto;
+  min-width: 34px;
+  padding: 4px 9px;
+  border: 1px solid #42eaff;
+  border-radius: 20px;
+  color: #8ff5ff;
+  font-weight: 800;
+  background: rgba(0, 30, 55, .75);
+  box-shadow: 0 0 10px rgba(0, 220, 255, .55);
+}
+.ttt-turn-countdown.urgent {
+  color: #fff;
+  border-color: #ff6b8a;
+  background: rgba(90, 10, 35, .8);
+  box-shadow: 0 0 12px rgba(255, 60, 110, .8);
+}
+</style>
+
 <script>
 /* RBO_TTT_AI_V1 */
+
 (() => {
   const wins = [
     [0,1,2],[3,4,5],[6,7,8],
@@ -2648,6 +2712,43 @@ if (window.Telegram && window.Telegram.WebApp) {
   let round = 1;
   let mode = "practice";
   let aiTimer = null;
+  let turnTimer = null;
+  let timeLeft = 5;
+
+  function stopTurnTimer() {
+    if (turnTimer !== null) {
+      clearInterval(turnTimer);
+      turnTimer = null;
+    }
+  }
+
+  function startTurnTimer() {
+    stopTurnTimer();
+    timeLeft = 5;
+
+    const display = el("ttt-turn-countdown");
+    display.textContent = "5s";
+    display.classList.remove("urgent");
+    display.hidden = false;
+
+    turnTimer = setInterval(() => {
+      if (finished || turn !== "X" || mode !== "practice") {
+        stopTurnTimer();
+        return;
+      }
+
+      timeLeft -= 1;
+      display.textContent = `${Math.max(0, timeLeft)}s`;
+      display.classList.toggle("urgent", timeLeft <= 2);
+
+      if (timeLeft <= 0) {
+        stopTurnTimer();
+        turn = "O";
+        updateTurn();
+        aiTimer = setTimeout(aiTurn, 550);
+      }
+    }, 1000);
+  }
 
   const el = id => document.getElementById(id);
   const cells = () => Array.from(document.querySelectorAll("#ttt-board .ttt-cell"));
@@ -2660,20 +2761,31 @@ if (window.Telegram && window.Telegram.WebApp) {
   function updateTurn() {
     el("ttt-player-x").classList.toggle("active", turn === "X");
     el("ttt-player-o").classList.toggle("active", turn === "O");
-    el("ttt-status").textContent = turn === "X" ? "Your turn — X" : "RBO AI is thinking…";
+    el("ttt-status-text").textContent =
+      turn === "X" ? "Your turn — X" : "RBO AI is thinking…";
+
+    const display = el("ttt-turn-countdown");
+    if (finished || turn !== "X") {
+      stopTurnTimer();
+      display.hidden = true;
+    } else {
+      startTurnTimer();
+    }
+
     cells().forEach((cell, i) => {
       cell.disabled = finished || Boolean(board[i]) || turn !== "X";
     });
   }
 
   function finishIfWon(symbol) {
+    stopTurnTimer();
     const line = winningLine(board, symbol);
     if (!line) return false;
 
     finished = true;
     line.forEach(i => cells()[i].classList.add("winner"));
     cells().forEach(c => c.disabled = true);
-    el("ttt-status").textContent = symbol === "X" ? "You win! 🎉" : "RBO AI wins! 🤖";
+    el("ttt-status-text").textContent = symbol === "X" ? "You win! 🎉" : "RBO AI wins! 🤖";
     return true;
   }
 
@@ -2688,9 +2800,10 @@ if (window.Telegram && window.Telegram.WebApp) {
   }
 
   function nextRound() {
+    stopTurnTimer();
     finished = true;
     cells().forEach(c => c.disabled = true);
-    el("ttt-status").textContent = "Board full — starting another round…";
+    el("ttt-status-text").textContent = "Board full — starting another round…";
     setTimeout(() => {
       if (el("ttt-game-area").style.display === "none") return;
       round++;
@@ -2798,6 +2911,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   };
 
   window.closeTicTacToe = function() {
+    stopTurnTimer();
     clearTimeout(aiTimer);
     el("rbo-ttt-screen").style.display = "none";
   };
@@ -2815,6 +2929,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   };
 
   window.backToTttModes = function() {
+    stopTurnTimer();
     clearTimeout(aiTimer);
     el("ttt-game-area").style.display = "none";
     el("ttt-mode-select").style.display = "block";
@@ -2822,6 +2937,7 @@ if (window.Telegram && window.Telegram.WebApp) {
   };
 
   window.resetTicTacToe = function() {
+    stopTurnTimer();
     clearTimeout(aiTimer);
     board = Array(9).fill("");
     turn = "X";
