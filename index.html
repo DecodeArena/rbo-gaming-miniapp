@@ -189,7 +189,7 @@ button {
   margin-top: 5px;
   overflow: hidden;
   line-height: 0;
-  animation: bannerGlow 3s ease-in-out infinite;
+  animation: bannerGlow 2.4s ease-in-out infinite;
   box-shadow:
     0 0 12px rgba(145, 65, 255, 0.35),
     0 0 25px rgba(0, 160, 255, 0.20),
@@ -405,21 +405,24 @@ body {
 @keyframes bannerGlow {
   0%, 100% {
     box-shadow:
-      0 0 8px rgba(145, 65, 255, 0.25),
-      0 0 16px rgba(0, 160, 255, 0.12),
-      inset 0 0 18px rgba(145, 65, 255, 0.20);
+      0 0 14px rgba(145, 65, 255, 0.55),
+      0 0 30px rgba(0, 160, 255, 0.30),
+      inset 0 0 22px rgba(145, 65, 255, 0.30);
   }
-
   50% {
     box-shadow:
-      0 0 22px rgba(170, 80, 255, 0.85),
-      0 0 45px rgba(0, 160, 255, 0.45),
-      inset 0 0 30px rgba(170, 80, 255, 0.40);
+      0 0 32px rgba(185, 85, 255, 1),
+      0 0 68px rgba(0, 175, 255, 0.80),
+      inset 0 0 38px rgba(185, 85, 255, 0.55);
   }
 }
+.rbo-campaign-card { animation: bannerGlow 2.4s ease-in-out infinite; }
+
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .rbo-lobby-header::before,
+  .rbo-banner,
+  .rbo-campaign-card,
   .rbo-banner::after,
   .rbo-banner img,
   body,
@@ -825,8 +828,20 @@ body {
 .ttt-difficulty { margin:16px 0; text-align:center; }
 .ttt-difficulty label { display:block; color:#a9bdcf; font-size:12px; margin-bottom:8px; }
 .ttt-difficulty select {
-  background:#20364b; color:#edf4fb; border:1px solid #49647d;
-  border-radius:10px; padding:11px 14px; width:100%; max-width:260px;
+  -webkit-appearance: menulist;
+  appearance: auto;
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  touch-action: manipulation;
+  background:#20364b;
+  color:#edf4fb;
+  border:1px solid #49647d;
+  border-radius:10px;
+  padding:11px 14px;
+  width:100%;
+  max-width:260px;
+  min-height:44px;
 }
 .ttt-vs { align-self:center; color:#a9bdcf; font-weight:900; font-size:12px; }
 .ttt-online-message {
