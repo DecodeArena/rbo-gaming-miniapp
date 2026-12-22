@@ -418,11 +418,42 @@ body {
 }
 .rbo-campaign-card { animation: bannerGlow 2.4s ease-in-out infinite; }
 
+/* Visible inner glow: remains visible inside the scrolling banner viewport */
+.rbo-banner::before,
+.rbo-campaign-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 2px solid rgba(170, 95, 255, 0.8);
+  animation: bannerEdgeGlow 2.4s ease-in-out infinite;
+}
+
+@keyframes bannerEdgeGlow {
+  0%, 100% {
+    border-color: rgba(145, 65, 255, 0.65);
+    box-shadow:
+      inset 0 0 12px rgba(145, 65, 255, 0.45),
+      inset 0 0 24px rgba(0, 160, 255, 0.20);
+  }
+  50% {
+    border-color: rgba(190, 110, 255, 1);
+    box-shadow:
+      inset 0 0 22px rgba(170, 65, 255, 0.85),
+      inset 0 0 42px rgba(0, 175, 255, 0.55);
+  }
+}
+
+
 /* Respect users who prefer reduced motion */
 @media (prefers-reduced-motion: reduce) {
   .rbo-lobby-header::before,
   .rbo-banner,
   .rbo-campaign-card,
+  .rbo-banner::before,
+  .rbo-campaign-card::before,
   .rbo-banner::after,
   .rbo-banner img,
   body,
